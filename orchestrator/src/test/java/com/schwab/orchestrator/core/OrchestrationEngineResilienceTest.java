@@ -36,8 +36,8 @@ class OrchestrationEngineResilienceTest {
     static class ScriptedLlmConfiguration {
 
         @Bean
-        LlmClient llmClient() {
-            return new ScriptedLlmClient();
+        LlmClient llmClient(com.schwab.orchestrator.prompt.PromptLibrary prompts) {
+            return new ScriptedLlmClient(new com.schwab.orchestrator.llm.TemplateLlmClient(prompts));
         }
     }
 
@@ -79,7 +79,9 @@ class OrchestrationEngineResilienceTest {
         assertThat(test.getOutputContent()).contains("@Test");
 
         assertThat(messagesOfType(runId, AuditEventType.STAGE_RETRIED))
-                .anySatisfy(message -> assertThat(message).contains("failed exit gate").contains("@Test"));
+                .anySatisfy(message -> assertThat(message)
+                        .contains("failed exit gate")
+                        .contains("no test files"));
         assertThat(metricsService.forRun(runId).retryCount()).isEqualTo(1);
     }
 

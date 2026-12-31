@@ -133,7 +133,7 @@ class RunControllerIntegrationTest {
 
     @Test
     void rejectingTheDesign_reopensApprovalForTheNextRevision() throws Exception {
-        String runId = startRun("ambiguous", "Make links expire, somehow.");
+        String runId = startRun("brownfield", "Report click counts per link, broken down by day.");
 
         approve(runId, "ARCHITECTURE", false, "staff-engineer", "Scope the expiry semantics first.");
 

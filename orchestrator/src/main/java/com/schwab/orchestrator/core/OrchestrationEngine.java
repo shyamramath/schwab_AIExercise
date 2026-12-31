@@ -1,10 +1,14 @@
 package com.schwab.orchestrator.core;
 
 import com.schwab.orchestrator.agent.Agent;
+import com.schwab.orchestrator.agent.AgentCatalog;
 import com.schwab.orchestrator.agent.AgentContext;
 import com.schwab.orchestrator.agent.AgentOutput;
 import com.schwab.orchestrator.approval.ApprovalService;
 import com.schwab.orchestrator.audit.AuditEventType;
+import com.schwab.orchestrator.clarification.ClarificationParser;
+import com.schwab.orchestrator.clarification.ClarificationQuestion;
+import com.schwab.orchestrator.clarification.ClarificationService;
 import com.schwab.orchestrator.audit.AuditLogger;
 import com.schwab.orchestrator.config.OrchestratorProperties;
 import com.schwab.orchestrator.gate.GateContext;
@@ -57,6 +61,7 @@ public class OrchestrationEngine {
     private final RunStateService runStateService;
     private final PolicyEngine policyEngine;
     private final ApprovalService approvalService;
+    private final ClarificationService clarificationService;
     private final AuditLogger auditLogger;
     private final RollbackManager rollbackManager;
     private final ReplanService replanService;
@@ -64,7 +69,7 @@ public class OrchestrationEngine {
     private final OrchestratorProperties properties;
     private final ExecutorService stageExecutor;
     private final LlmClient llmClient;
-    private final Map<StageType, Agent> agentsByStage;
+    private final AgentCatalog agentCatalog;
     private final Map<StageType, StageNode> nodesByType;
 
     public OrchestrationEngine(RunRepository runRepository,
@@ -72,6 +77,7 @@ public class OrchestrationEngine {
                                 RunStateService runStateService,
                                 PolicyEngine policyEngine,
                                 ApprovalService approvalService,
+                                ClarificationService clarificationService,
                                 AuditLogger auditLogger,
                                 RollbackManager rollbackManager,
                                 ReplanService replanService,
@@ -79,12 +85,13 @@ public class OrchestrationEngine {
                                 OrchestratorProperties properties,
                                 ExecutorService stageExecutor,
                                 LlmClient llmClient,
-                                List<Agent> agents) {
+                                AgentCatalog agentCatalog) {
         this.runRepository = runRepository;
         this.stageExecutionRepository = stageExecutionRepository;
         this.runStateService = runStateService;
         this.policyEngine = policyEngine;
         this.approvalService = approvalService;
+        this.clarificationService = clarificationService;
         this.auditLogger = auditLogger;
         this.rollbackManager = rollbackManager;
         this.replanService = replanService;
@@ -92,16 +99,9 @@ public class OrchestrationEngine {
         this.properties = properties;
         this.stageExecutor = stageExecutor;
         this.llmClient = llmClient;
-        this.agentsByStage = agents.stream().collect(Collectors.toMap(Agent::stage, Function.identity()));
+        this.agentCatalog = agentCatalog;
         this.nodesByType = DagDefinition.defaultPipeline().stream()
                 .collect(Collectors.toMap(StageNode::type, Function.identity()));
-
-        List<StageType> unassigned = nodesByType.keySet().stream()
-                .filter(type -> !agentsByStage.containsKey(type))
-                .toList();
-        if (!unassigned.isEmpty()) {
-            throw new IllegalStateException("No agent is registered for pipeline stage(s): " + unassigned);
-        }
     }
 
     public RunEntity startRun(String scenarioTag, String featureRequest) {
@@ -129,6 +129,9 @@ public class OrchestrationEngine {
                 return run;
             }
 
+            if (resumeAnsweredClarifications(runId)) {
+                continue;
+            }
             if (applyGrantedApprovals(runId) || applyRejectedApprovals(runId)) {
                 continue;
             }
@@ -161,7 +164,39 @@ public class OrchestrationEngine {
         return advance(runId);
     }
 
+    /** Records a human's answer to a question an agent raised, then advances the run. */
+    public RunEntity recordAnswer(String runId, Long clarificationId, String answer, String answeredBy) {
+        runStateService.requireRun(runId);
+        clarificationService.answer(runId, clarificationId, answer, answeredBy);
+        return advance(runId);
+    }
+
     // --- tick actions -------------------------------------------------------------------
+
+    /**
+     * A stage holding for an answer resumes once every question it raised has one. It re-runs at
+     * the same revision - this is not a re-plan, it is the same piece of work done again now that
+     * the agent has the information it said it was missing.
+     */
+    private boolean resumeAnsweredClarifications(String runId) {
+        for (StageExecutionEntity execution : stageExecutionRepository.findByRunId(runId)) {
+            if (execution.getStatus() != StageStatus.BLOCKED_ON_CLARIFICATION
+                    || clarificationService.hasOpenQuestions(runId, execution.getStageType(),
+                    execution.getRevision())) {
+                continue;
+            }
+            execution.setStatus(StageStatus.PENDING);
+            stageExecutionRepository.save(execution);
+            auditLogger.log(runId, execution.getStageType(), AuditEventType.STAGE_REPLANNED,
+                    "Every question answered; re-running this stage with the answers in context "
+                            + "(clarification round " + execution.getClarificationRounds() + ")");
+            RunEntity run = runStateService.requireRun(runId);
+            run.setStatus(RunStatus.RUNNING);
+            runRepository.save(run);
+            return true;
+        }
+        return false;
+    }
 
     private boolean applyGrantedApprovals(String runId) {
         for (StageExecutionEntity execution : stageExecutionRepository.findByRunId(runId)) {
@@ -228,11 +263,13 @@ public class OrchestrationEngine {
         // never need to touch the repositories.
         Map<StageType, Boolean> approvedByStage = new EnumMap<>(StageType.class);
         Set<StageType> approvedStages = approvedStages(run.getId());
+        Map<StageType, Integer> clarificationRounds = new EnumMap<>(StageType.class);
 
         for (StageNode node : ready) {
             StageExecutionEntity execution = byType.get(node.type());
             boolean approved = approvalService.isGranted(run.getId(), node.type(), execution.getRevision());
             approvedByStage.put(node.type(), approved);
+            clarificationRounds.put(node.type(), execution.getClarificationRounds());
             GateResult entry = node.entryGate()
                     .evaluate(new GateContext(snapshot, node.type(), approved, List.of()));
             if (!entry.passed()) {
@@ -244,7 +281,7 @@ public class OrchestrationEngine {
             execution.setStartedAt(Instant.now());
             stageExecutionRepository.save(execution);
             auditLogger.log(run.getId(), node.type(), AuditEventType.STAGE_STARTED,
-                    "Entry gate passed; dispatching " + agentsByStage.get(node.type()).getClass().getSimpleName()
+                    "Entry gate passed; dispatching " + agentCatalog.forStage(node.type()).getClass().getSimpleName()
                             + " (revision " + execution.getRevision() + ")");
             dispatchable.add(node);
         }
@@ -260,7 +297,8 @@ public class OrchestrationEngine {
         List<CompletableFuture<StageAttemptOutcome>> futures = dispatchable.stream()
                 .map(node -> CompletableFuture.supplyAsync(
                         () -> attemptStage(run.getId(), run.getScenarioTag(), node, snapshot,
-                                approvedByStage.get(node.type()), approvedStages),
+                                approvedByStage.get(node.type()), approvedStages,
+                                clarificationRounds.get(node.type())),
                         stageExecutor))
                 .toList();
 
@@ -276,8 +314,9 @@ public class OrchestrationEngine {
      * gate rejects the content. Runs off the scheduling thread and touches no JPA state.
      */
     private StageAttemptOutcome attemptStage(String runId, String scenarioTag, StageNode node, RunView snapshot,
-                                              boolean approvalAlreadyGranted, Set<StageType> approvedStages) {
-        Agent agent = agentsByStage.get(node.type());
+                                              boolean approvalAlreadyGranted, Set<StageType> approvedStages,
+                                              int clarificationRound) {
+        Agent agent = agentCatalog.forStage(node.type());
         AgentContext context = new AgentContext(runId, scenarioTag, node.type(), snapshot,
                 artifactWriter.workspaceFor(runId), artifactWriter.repoRoot());
 
@@ -309,6 +348,25 @@ public class OrchestrationEngine {
                 continue;
             }
 
+            // An agent that says it needs an answer is taken at its word: the stage holds here
+            // rather than proceeding on the assumption the agent would otherwise have invented.
+            // A question already answered on this run cannot block again - otherwise an agent that
+            // restates its questions after being answered would deadlock its own stage.
+            Set<String> alreadyAnswered = snapshot.clarifications().stream()
+                    .map(AnsweredQuestion::question)
+                    .collect(Collectors.toSet());
+            List<ClarificationQuestion> questions = clarificationRound >= properties.maxClarificationRounds()
+                    ? List.of()
+                    : ClarificationParser.parse(output.content()).stream()
+                            .filter(q -> !alreadyAnswered.contains(q.question()))
+                            .toList();
+            if (!questions.isEmpty()) {
+                return new StageAttemptOutcome(node.type(), StageAttemptOutcome.Kind.NEEDS_CLARIFICATION,
+                        output, violations,
+                        questions.size() + " question(s) must be answered before this stage can proceed",
+                        attempt, List.copyOf(retryReasons), questions);
+            }
+
             boolean forcedReview = violations.stream()
                     .anyMatch(v -> v.severity() == PolicyViolation.Severity.HIGH);
             GateResult realGate = node.exitGate()
@@ -316,18 +374,18 @@ public class OrchestrationEngine {
 
             if (realGate.passed() && !forcedReview) {
                 return new StageAttemptOutcome(node.type(), StageAttemptOutcome.Kind.PASSED, output, violations,
-                        realGate.reason(), attempt, List.copyOf(retryReasons));
+                        realGate.reason(), attempt, List.copyOf(retryReasons), List.of());
             }
             String reason = forcedReview
                     ? "high-severity policy violation requires human review before this stage can pass"
                     : realGate.reason();
             return new StageAttemptOutcome(node.type(), StageAttemptOutcome.Kind.NEEDS_APPROVAL, output,
-                    violations, reason, attempt, List.copyOf(retryReasons));
+                    violations, reason, attempt, List.copyOf(retryReasons), List.of());
         }
 
         return new StageAttemptOutcome(node.type(), StageAttemptOutcome.Kind.FAILED, null, List.of(),
                 "exit gate never satisfied after " + maxAttempts + " attempt(s)", maxAttempts,
-                List.copyOf(retryReasons));
+                List.copyOf(retryReasons), List.of());
     }
 
     // --- outcome application ------------------------------------------------------------
@@ -367,6 +425,15 @@ public class OrchestrationEngine {
                 approvalService.request(runId, node.type(), execution.getRevision(),
                         execution.getOutputHash(), outcome.reason());
                 run.setStatus(RunStatus.BLOCKED_ON_APPROVAL);
+                runRepository.save(run);
+            }
+            case NEEDS_CLARIFICATION -> {
+                execution.setStatus(StageStatus.BLOCKED_ON_CLARIFICATION);
+                execution.incrementClarificationRounds();
+                execution.setInputHashSnapshot(currentInputHash(runId, node));
+                stageExecutionRepository.save(execution);
+                clarificationService.raise(runId, node.type(), execution.getRevision(), outcome.questions());
+                run.setStatus(RunStatus.BLOCKED_ON_CLARIFICATION);
                 runRepository.save(run);
             }
             case ENTRY_GATE_FAILED -> {
@@ -430,6 +497,8 @@ public class OrchestrationEngine {
         boolean allPassed = byType.values().stream().allMatch(e -> e.getStatus() == StageStatus.PASSED);
         boolean awaitingApproval = byType.values().stream()
                 .anyMatch(e -> e.getStatus() == StageStatus.BLOCKED_ON_APPROVAL);
+        boolean awaitingAnswer = byType.values().stream()
+                .anyMatch(e -> e.getStatus() == StageStatus.BLOCKED_ON_CLARIFICATION);
 
         if (allPassed) {
             run.setStatus(RunStatus.PASSED);
@@ -437,6 +506,9 @@ public class OrchestrationEngine {
             runRepository.save(run);
             auditLogger.log(run.getId(), null, AuditEventType.RUN_COMPLETED,
                     "All stages passed; release readiness returned GO");
+        } else if (awaitingAnswer) {
+            run.setStatus(RunStatus.BLOCKED_ON_CLARIFICATION);
+            runRepository.save(run);
         } else if (awaitingApproval) {
             run.setStatus(RunStatus.BLOCKED_ON_APPROVAL);
             runRepository.save(run);

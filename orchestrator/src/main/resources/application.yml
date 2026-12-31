@@ -5,7 +5,9 @@ spring:
   application:
     name: orchestrator
   datasource:
-    url: jdbc:h2:mem:orchestrator;DB_CLOSE_DELAY=-1
+    # File-backed, not in-memory: a run's state must survive a restart for the engine to be able
+    # to resume it. The portable record of a run is the committed JSON under runs/<runId>/state.
+    url: jdbc:h2:file:./.orchestrator/state/orchestrator;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
     username: sa
     password:
@@ -20,15 +22,45 @@ spring:
       path: /h2-console
 
 orchestrator:
-  # Where each run's stage artifacts are written (requirements.md, design, code change, tests, docs).
+  # --- where things live -----------------------------------------------------------------
+  # Each run's artifacts and committed state snapshots.
   workspace-root: runs
-  # Repository root the Architect Agent reads real urlshortener source from for brownfield context.
+  # Repository root the agents read real source from, and that changes are applied to.
   repo-root: .
+  # The source tree the agents read and change, relative to repo-root.
+  source-root: urlshortener/src/main/java
+  # Path within source-root that focus files are named against.
+  base-package-path: com/schwab/urlshortener
+  # Optional directory of .md prompt overrides layered over the defaults on the classpath.
+  # Point this somewhere to re-target the orchestrator without rebuilding it.
+  prompt-dir: ""
+
+  # --- what the design stage is shown as real context, per scenario tag -------------------
+  focus-files:
+    greenfield:
+      - controller/UrlController.java
+      - service/UrlService.java
+      - dto/CreateUrlRequest.java
+      - dto/CreateUrlResponse.java
+    brownfield:
+      - service/AnalyticsService.java
+      - service/RateLimiterService.java
+      - dto/AnalyticsResponse.java
+      - repository/ClickEventRepository.java
+    ambiguous:
+      - model/ShortUrl.java
+      - service/UrlService.java
+      - dto/CreateUrlRequest.java
+
+  # --- execution limits ------------------------------------------------------------------
   # How many times a stage may be rolled back and re-planned before the run aborts.
   max-revisions: 1
+  # How many times one stage may stop to ask a human before it must proceed on assumptions.
+  max-clarification-rounds: 2
   # Concurrency for independent stages (TEST / DOCUMENTATION).
   stage-threads: 4
   write-artifacts: true
+
   llm:
     # Falls back to the ANTHROPIC_API_KEY environment variable; empty means the deterministic
     # template client drives the agents, so the pipeline runs fully offline.

@@ -12,7 +12,21 @@ spring:
 orchestrator:
   workspace-root: target/test-runs
   repo-root: ..
+  source-root: urlshortener/src/main/java
+  base-package-path: com/schwab/urlshortener
+  prompt-dir: ""
+  focus-files:
+    greenfield:
+      - controller/UrlController.java
+      - service/UrlService.java
+    brownfield:
+      - service/AnalyticsService.java
+      - repository/ClickEventRepository.java
+    ambiguous:
+      - model/ShortUrl.java
+      - service/UrlService.java
   max-revisions: 1
+  max-clarification-rounds: 2
   stage-threads: 2
   write-artifacts: false
   llm:
