@@ -1,0 +1,18 @@
+package com.schwab.orchestrator.audit;
+
+public enum AuditEventType {
+    RUN_STARTED,
+    STAGE_STARTED,
+    STAGE_COMPLETED,
+    STAGE_FAILED,
+    STAGE_RETRIED,
+    POLICY_VIOLATION,
+    APPROVAL_REQUESTED,
+    APPROVAL_GRANTED,
+    APPROVAL_REJECTED,
+    STAGE_ROLLED_BACK,
+    STAGE_REPLANNED,
+    RUN_ABORTED,
+    RUN_COMPLETED,
+    LLM_MODE_SELECTED
+}
