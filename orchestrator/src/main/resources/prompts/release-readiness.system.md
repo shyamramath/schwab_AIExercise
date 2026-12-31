@@ -25,6 +25,16 @@ If you can decide on what you were given, write exactly: NONE
 
 ---
 
+## Engineering standards that were in force
+
+Judge the artifacts against these. A change that violates a standard marked **Enforced** should
+already have been stopped by a gate; one that violates a reviewed standard is yours to flag in the
+checklist and the residual risks.
+
+{{skills}}
+
+---
+
 ## The system you are working on
 
 {{systemContext}}

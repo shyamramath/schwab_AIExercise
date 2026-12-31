@@ -25,6 +25,31 @@ orchestrator:
     ambiguous:
       - model/ShortUrl.java
       - service/UrlService.java
+  # --- engineering standards injected into each stage's prompt, in order -----------------
+  # Each name resolves to resources/skills/<name>.md (overridable via prompt-dir).
+  skills:
+    REQUIREMENTS: []
+    ARCHITECTURE:
+      - java-spring-boot
+      - rest-api-design
+      - persistence
+    IMPLEMENTATION:
+      - java-spring-boot
+      - coding-standards
+      - rest-api-design
+      - persistence
+      - security
+    TEST:
+      - java-spring-boot
+      - testing-standards
+      - coding-standards
+    DOCUMENTATION:
+      - documentation-standards
+      - rest-api-design
+    RELEASE_READINESS:
+      - testing-standards
+      - security
+
   max-revisions: 1
   max-clarification-rounds: 2
   stage-threads: 2

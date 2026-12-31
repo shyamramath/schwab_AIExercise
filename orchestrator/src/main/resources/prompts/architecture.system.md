@@ -27,6 +27,16 @@ One sentence stating this design is ready for human sign-off before implementati
 
 ---
 
+## Engineering standards you must follow
+
+These are the standards in force for this codebase. Where a standard is marked **Enforced**, an
+automated gate or policy rule checks it and your output is rejected if it is violated. The rest are
+reviewed by a human. Follow all of them.
+
+{{skills}}
+
+---
+
 ## The system you are working on
 
 {{systemContext}}

@@ -23,8 +23,8 @@ import java.util.Map;
 @ConfigurationProperties(prefix = "orchestrator")
 public record OrchestratorProperties(String workspaceRoot, String repoRoot, String sourceRoot,
                                       String basePackagePath, Map<String, List<String>> focusFiles,
-                                      String promptDir, int maxRevisions, int stageThreads,
-                                      boolean writeArtifacts, int maxClarificationRounds) {
+                                      Map<String, List<String>> skills, String promptDir, int maxRevisions,
+                                      int stageThreads, boolean writeArtifacts, int maxClarificationRounds) {
 
     public OrchestratorProperties {
         workspaceRoot = workspaceRoot == null ? "runs" : workspaceRoot;
@@ -32,6 +32,7 @@ public record OrchestratorProperties(String workspaceRoot, String repoRoot, Stri
         sourceRoot = sourceRoot == null ? "" : sourceRoot;
         basePackagePath = basePackagePath == null ? "" : basePackagePath;
         focusFiles = focusFiles == null ? Map.of() : Map.copyOf(focusFiles);
+        skills = skills == null ? Map.of() : Map.copyOf(skills);
         maxRevisions = maxRevisions <= 0 ? 1 : maxRevisions;
         stageThreads = stageThreads <= 0 ? 4 : stageThreads;
         maxClarificationRounds = maxClarificationRounds <= 0 ? 2 : maxClarificationRounds;
@@ -39,7 +40,12 @@ public record OrchestratorProperties(String workspaceRoot, String repoRoot, Stri
 
     /** Every value at its default - the canonical constructor normalises nulls and non-positives. */
     public static OrchestratorProperties defaults() {
-        return new OrchestratorProperties(null, null, null, null, null, null, 0, 0, false, 0);
+        return new OrchestratorProperties(null, null, null, null, null, null, null, 0, 0, false, 0);
+    }
+
+    /** The engineering standards configured for a stage, in the order they should be presented. */
+    public List<String> skillsFor(String stageName) {
+        return skills.getOrDefault(stageName, List.of());
     }
 
     /** The files to show the design agent for this scenario tag, or none if the tag is unknown. */

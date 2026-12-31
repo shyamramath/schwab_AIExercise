@@ -4,6 +4,7 @@ import com.schwab.orchestrator.config.OrchestratorProperties;
 import com.schwab.orchestrator.core.StageType;
 import com.schwab.orchestrator.llm.LlmClient;
 import com.schwab.orchestrator.prompt.PromptLibrary;
+import com.schwab.orchestrator.skill.SkillLibrary;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -24,13 +25,15 @@ public class PromptedAgent implements Agent {
     private final StageType stage;
     private final LlmClient llmClient;
     private final PromptLibrary prompts;
+    private final SkillLibrary skills;
     private final OrchestratorProperties properties;
 
-    public PromptedAgent(StageType stage, LlmClient llmClient, PromptLibrary prompts,
+    public PromptedAgent(StageType stage, LlmClient llmClient, PromptLibrary prompts, SkillLibrary skills,
                           OrchestratorProperties properties) {
         this.stage = stage;
         this.llmClient = llmClient;
         this.prompts = prompts;
+        this.skills = skills;
         this.properties = properties;
     }
 
@@ -72,6 +75,7 @@ public class PromptedAgent implements Agent {
     private Map<String, Supplier<String>> placeholders(AgentContext context) {
         Map<String, Supplier<String>> values = new HashMap<>();
         values.put("systemContext", () -> prompts.load("prompts/system-context"));
+        values.put("skills", () -> skills.forStage(stage));
         values.put("runId", context::runId);
         values.put("scenarioTag", context::scenarioTag);
         values.put("featureRequest", () -> context.run().featureRequest());

@@ -6,6 +6,7 @@ import com.schwab.orchestrator.core.StageNode;
 import com.schwab.orchestrator.core.StageType;
 import com.schwab.orchestrator.llm.LlmClient;
 import com.schwab.orchestrator.prompt.PromptLibrary;
+import com.schwab.orchestrator.skill.SkillLibrary;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -33,8 +34,8 @@ public class AgentCatalog {
 
     private final Map<StageType, Agent> byStage = new EnumMap<>(StageType.class);
 
-    public AgentCatalog(LlmClient llmClient, PromptLibrary prompts, OrchestratorProperties properties,
-                         List<Agent> bespokeAgents) {
+    public AgentCatalog(LlmClient llmClient, PromptLibrary prompts, SkillLibrary skills,
+                         OrchestratorProperties properties, List<Agent> bespokeAgents) {
         Map<StageType, Agent> bespoke = new EnumMap<>(StageType.class);
         bespokeAgents.forEach(agent -> bespoke.put(agent.stage(), agent));
 
@@ -48,7 +49,7 @@ public class AgentCatalog {
                 continue;
             }
             requirePrompts(prompts, stage);
-            byStage.put(stage, new PromptedAgent(stage, llmClient, prompts, properties));
+            byStage.put(stage, new PromptedAgent(stage, llmClient, prompts, skills, properties));
         }
     }
 
