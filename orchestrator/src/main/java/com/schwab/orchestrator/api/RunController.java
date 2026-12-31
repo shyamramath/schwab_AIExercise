@@ -4,6 +4,8 @@ import com.schwab.orchestrator.approval.ApprovalDecision;
 import com.schwab.orchestrator.approval.ApprovalEntity;
 import com.schwab.orchestrator.approval.ApprovalService;
 import com.schwab.orchestrator.audit.AuditEventRepository;
+import com.schwab.orchestrator.checkpoint.CheckpointService;
+import com.schwab.orchestrator.checkpoint.RunSnapshot;
 import com.schwab.orchestrator.clarification.ClarificationEntity;
 import com.schwab.orchestrator.clarification.ClarificationService;
 import com.schwab.orchestrator.core.OrchestrationEngine;
@@ -47,12 +49,14 @@ public class RunController {
     private final AuditEventRepository auditEventRepository;
     private final MetricsService metricsService;
     private final ChangeApplier changeApplier;
+    private final CheckpointService checkpointService;
 
     public RunController(OrchestrationEngine engine, RunRepository runRepository,
                           StageExecutionRepository stageExecutionRepository, RunStateService runStateService,
                           ApprovalService approvalService, ClarificationService clarificationService,
                           AuditEventRepository auditEventRepository,
-                          MetricsService metricsService, ChangeApplier changeApplier) {
+                          MetricsService metricsService, ChangeApplier changeApplier,
+                          CheckpointService checkpointService) {
         this.engine = engine;
         this.runRepository = runRepository;
         this.stageExecutionRepository = stageExecutionRepository;
@@ -62,6 +66,7 @@ public class RunController {
         this.auditEventRepository = auditEventRepository;
         this.metricsService = metricsService;
         this.changeApplier = changeApplier;
+        this.checkpointService = checkpointService;
     }
 
     @PostMapping
@@ -137,6 +142,13 @@ public class RunController {
         return view(engine.advance(runId), false);
     }
 
+    /** The committed state snapshot for this run: stages, questions, approvals, and audit trail. */
+    @GetMapping("/{runId}/checkpoint")
+    public RunSnapshot checkpoint(@PathVariable String runId) {
+        runStateService.requireRun(runId);
+        return checkpointService.snapshot(runId);
+    }
+
     @GetMapping("/{runId}/audit")
     public List<AuditEventResponse> audit(@PathVariable String runId) {
         runStateService.requireRun(runId);
@@ -159,6 +171,8 @@ public class RunController {
         List<ApprovalEntity> pending = approvalService.forRun(run.getId()).stream()
                 .filter(a -> a.getDecision() == ApprovalDecision.PENDING)
                 .toList();
-        return RunResponse.of(run, stageExecutionRepository.findByRunId(run.getId()), pending, includeOutput);
+        List<StageExecutionEntity> executions = stageExecutionRepository.findByRunId(run.getId());
+        return RunResponse.of(run, executions, pending, checkpointService.currentPhase(executions),
+                includeOutput);
     }
 }

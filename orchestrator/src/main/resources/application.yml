@@ -94,6 +94,15 @@ orchestrator:
   verify-timeout-seconds: 300
   verify-output-lines: 60
 
+  # --- checkpoints: the portable, reviewable record of a run -----------------------------
+  # Snapshots run state to runs/<runId>/state/<phase>.json at every phase boundary and whenever
+  # the run stops for a human. The database is this machine's working state; these snapshots are
+  # what survive being moved, reviewed later, or audited.
+  checkpoint-enabled: true
+  # Commits each snapshot. Stages only that one file by explicit path - never `git add -A` - and
+  # refuses to run mid-rebase or mid-merge. Set false if you would rather commit them yourself.
+  checkpoint-commit: true
+
   llm:
     # Falls back to the ANTHROPIC_API_KEY environment variable; empty means the deterministic
     # template client drives the agents, so the pipeline runs fully offline.
