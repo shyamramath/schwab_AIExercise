@@ -52,6 +52,31 @@ orchestrator:
       - service/UrlService.java
       - dto/CreateUrlRequest.java
 
+  # --- engineering standards injected into each stage's prompt, in order -----------------
+  # Each name resolves to resources/skills/<name>.md (overridable via prompt-dir).
+  skills:
+    REQUIREMENTS: []
+    ARCHITECTURE:
+      - java-spring-boot
+      - rest-api-design
+      - persistence
+    IMPLEMENTATION:
+      - java-spring-boot
+      - coding-standards
+      - rest-api-design
+      - persistence
+      - security
+    TEST:
+      - java-spring-boot
+      - testing-standards
+      - coding-standards
+    DOCUMENTATION:
+      - documentation-standards
+      - rest-api-design
+    RELEASE_READINESS:
+      - testing-standards
+      - security
+
   # --- execution limits ------------------------------------------------------------------
   # How many times a stage may be rolled back and re-planned before the run aborts.
   max-revisions: 1
