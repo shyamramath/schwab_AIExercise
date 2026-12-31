@@ -23,6 +23,8 @@ import java.util.Map;
  * @param verifyCommand  the build command run against the sandbox copy, e.g. {@code mvn -q -B test}
  * @param verifyTimeoutSeconds how long that build may take before it is treated as failed
  * @param verifyOutputLines how many trailing lines of build output are fed back to the agent
+ * @param checkpointEnabled whether run state is snapshotted to JSON at each phase boundary
+ * @param checkpointCommit  whether those snapshots are also committed to git
  */
 @ConfigurationProperties(prefix = "orchestrator")
 public record OrchestratorProperties(String workspaceRoot, String repoRoot, String sourceRoot,
@@ -30,7 +32,8 @@ public record OrchestratorProperties(String workspaceRoot, String repoRoot, Stri
                                       Map<String, List<String>> skills, String promptDir, int maxRevisions,
                                       int stageThreads, boolean writeArtifacts, int maxClarificationRounds,
                                       boolean verifyBuild, List<String> verifyCommand,
-                                      int verifyTimeoutSeconds, int verifyOutputLines) {
+                                      int verifyTimeoutSeconds, int verifyOutputLines,
+                                      boolean checkpointEnabled, boolean checkpointCommit) {
 
     public OrchestratorProperties {
         verifyCommand = verifyCommand == null || verifyCommand.isEmpty()
@@ -52,7 +55,7 @@ public record OrchestratorProperties(String workspaceRoot, String repoRoot, Stri
     /** Every value at its default - the canonical constructor normalises nulls and non-positives. */
     public static OrchestratorProperties defaults() {
         return new OrchestratorProperties(null, null, null, null, null, null, null, 0, 0, false, 0,
-                false, null, 0, 0);
+                false, null, 0, 0, false, false);
     }
 
     /** The engineering standards configured for a stage, in the order they should be presented. */

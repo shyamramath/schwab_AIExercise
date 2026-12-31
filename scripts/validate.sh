@@ -74,7 +74,10 @@ approve() {
 }
 
 start_server() {
-    mvn -q -pl orchestrator spring-boot:run > "$SERVER_LOG" 2>&1 &
+    # Checkpoint snapshots are still written and asserted, but not committed: a validation run
+    # drives five runs and would otherwise add ~20 commits to the user's history.
+    mvn -q -pl orchestrator spring-boot:run \
+        -Dspring-boot.run.arguments=--orchestrator.checkpoint-commit=false > "$SERVER_LOG" 2>&1 &
     SERVER_PID=$!
     for _ in $(seq 1 60); do
         if curl -fsS "$BASE_URL/api/runs" >/dev/null 2>&1; then return 0; fi
@@ -287,9 +290,43 @@ RESUMED=$(approve "$RUN_5_ID" IMPLEMENTATION true tech-lead "Approved after rest
 check "and the run resumes to completion from its persisted state" \
     "$(echo "$RESUMED" | jqp "d['status']")" "PASSED"
 
-# ================================= 9. observability
+# ================================= 9. phases and committed checkpoints
 
-section "9. Observability"
+section "9. AI-DLC phases and checkpointed state"
+
+PHASES=$(api GET "/api/runs/$RUN_1_ID")
+check "a completed run reports the validation phase" \
+    "$(echo "$PHASES" | jqp "d['phase']")" "VALIDATION"
+check "every stage is attributed to a phase" \
+    "$(echo "$PHASES" | jqp "all(s['phase'] for s in d['stages'])")" "True"
+check "inception covers requirements and architecture" \
+    "$(echo "$PHASES" | jqp "[s['stage'] for s in d['stages'] if s['phase']=='INCEPTION']")" \
+    "['REQUIREMENTS', 'ARCHITECTURE']"
+check "construction covers implementation, test and documentation" \
+    "$(echo "$PHASES" | jqp "[s['stage'] for s in d['stages'] if s['phase']=='CONSTRUCTION']")" \
+    "['IMPLEMENTATION', 'TEST', 'DOCUMENTATION']"
+
+for PHASE_FILE in inception construction validation; do
+    SNAPSHOT="runs/$RUN_1_ID/state/$PHASE_FILE.json"
+    if [[ -f "$SNAPSHOT" ]]; then
+        pass "state snapshot written for $PHASE_FILE"
+        ATTRIBUTED=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['phase'])" "$SNAPSHOT")
+        check "  and attributed to its own phase" "$ATTRIBUTED" "$(echo "$PHASE_FILE" | tr 'a-z' 'A-Z')"
+    else
+        fail "state snapshot for $PHASE_FILE" "a file at $SNAPSHOT"
+    fi
+done
+
+CHECKPOINT=$(api GET "/api/runs/$RUN_2_ID/checkpoint")
+check_contains "the checkpoint carries the questions asked" "$CHECKPOINT" "whyItMatters"
+check_contains "and the answers given" "$CHECKPOINT" "product-owner"
+check_contains "and who approved what" "$CHECKPOINT" "approvedOutputHash"
+check "the clarified run's checkpoint records its answers" \
+    "$(echo "$CHECKPOINT" | jqp "all(c['answer'] for c in d['clarifications'])")" "True"
+
+# ================================= 10. observability
+
+section "10. Observability"
 
 SUMMARY=$(api GET /api/runs/metrics/summary)
 check_contains "pipeline metrics report every run" "$SUMMARY" "totalRuns"

@@ -28,7 +28,7 @@ class BuildVerifierTest {
     /** A verifier whose "build" is a shell check, so these tests do not take minutes. */
     private BuildVerifier verifierRunning(List<String> command) {
         return new BuildVerifier(new OrchestratorProperties(null, null, "src", "", null, null, null,
-                0, 0, false, 0, true, command, 60, 40));
+                0, 0, false, 0, true, command, 60, 40, false, false));
     }
 
     private void seedProject() throws IOException {
@@ -115,7 +115,7 @@ class BuildVerifierTest {
     void verify_treatsATimeoutAsAFailureRatherThanAPass() throws IOException {
         seedProject();
         BuildVerifier verifier = new BuildVerifier(new OrchestratorProperties(null, null, "src", "", null,
-                null, null, 0, 0, false, 0, true, List.of("sh", "-c", "sleep 30"), 1, 40));
+                null, null, 0, 0, false, 0, true, List.of("sh", "-c", "sleep 30"), 1, 40, false, false));
 
         VerificationResult result = verifier.verify(project,
                 List.of(new ProposedFile("src/Added.java", "class Added { }\n")));

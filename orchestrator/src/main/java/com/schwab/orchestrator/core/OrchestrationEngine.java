@@ -6,6 +6,7 @@ import com.schwab.orchestrator.agent.AgentContext;
 import com.schwab.orchestrator.agent.AgentOutput;
 import com.schwab.orchestrator.approval.ApprovalService;
 import com.schwab.orchestrator.audit.AuditEventType;
+import com.schwab.orchestrator.checkpoint.CheckpointService;
 import com.schwab.orchestrator.clarification.ClarificationParser;
 import com.schwab.orchestrator.clarification.ClarificationQuestion;
 import com.schwab.orchestrator.clarification.ClarificationService;
@@ -70,6 +71,7 @@ public class OrchestrationEngine {
     private final RollbackManager rollbackManager;
     private final ReplanService replanService;
     private final ArtifactWriter artifactWriter;
+    private final CheckpointService checkpointService;
     private final BuildVerifier buildVerifier;
     private final OrchestratorProperties properties;
     private final ExecutorService stageExecutor;
@@ -87,6 +89,7 @@ public class OrchestrationEngine {
                                 RollbackManager rollbackManager,
                                 ReplanService replanService,
                                 ArtifactWriter artifactWriter,
+                                CheckpointService checkpointService,
                                 BuildVerifier buildVerifier,
                                 OrchestratorProperties properties,
                                 ExecutorService stageExecutor,
@@ -102,6 +105,7 @@ public class OrchestrationEngine {
         this.rollbackManager = rollbackManager;
         this.replanService = replanService;
         this.artifactWriter = artifactWriter;
+        this.checkpointService = checkpointService;
         this.buildVerifier = buildVerifier;
         this.properties = properties;
         this.stageExecutor = stageExecutor;
@@ -151,7 +155,9 @@ public class OrchestrationEngine {
             List<StageNode> ready = readyNodes(byType);
 
             if (ready.isEmpty()) {
-                return settle(run, byType);
+                RunEntity settled = settle(run, byType);
+                checkpointService.capture(runId, checkpointReason(settled, byType));
+                return settled;
             }
             dispatch(run, ready, byType, executions);
         }
@@ -490,6 +496,29 @@ public class OrchestrationEngine {
         }
     }
 
+    /**
+     * Describes why this checkpoint was taken, so the commit history reads as the run's story rather
+     * than a series of identical "state updated" entries.
+     */
+    private String checkpointReason(RunEntity run, Map<StageType, StageExecutionEntity> byType) {
+        return switch (run.getStatus()) {
+            case PASSED -> "run complete, release readiness returned GO";
+            case BLOCKED_ON_CLARIFICATION -> "halted for an answer to "
+                    + byType.values().stream()
+                    .filter(e -> e.getStatus() == StageStatus.BLOCKED_ON_CLARIFICATION)
+                    .map(e -> e.getStageType().name())
+                    .findFirst().orElse("a question");
+            case BLOCKED_ON_APPROVAL -> "halted for sign-off on "
+                    + byType.values().stream()
+                    .filter(e -> e.getStatus() == StageStatus.BLOCKED_ON_APPROVAL)
+                    .map(e -> e.getStageType().name())
+                    .findFirst().orElse("a stage");
+            case ABORTED -> "run aborted";
+            case FAILED -> "run failed";
+            case RUNNING -> "progress";
+        };
+    }
+
     private void markPassed(String runId, StageExecutionEntity execution, StageNode node, String detail) {
         execution.setStatus(StageStatus.PASSED);
         execution.setCompletedAt(Instant.now());
@@ -499,6 +528,21 @@ public class OrchestrationEngine {
                 "Stage passed: " + detail, "outputHash=" + execution.getOutputHash()
                         + ", revision=" + execution.getRevision()
                         + ", attempts=" + execution.getAttemptCount(), null);
+
+        // A phase boundary is the natural checkpoint: the unit a reviewer reasons about is
+        // "inception is settled", not "the fourth stage finished".
+        if (phaseJustCompleted(runId, node.type())) {
+            checkpointService.capture(runId, node.type().phase(),
+                    node.type().phase().displayName() + " complete - " + node.type().phase().intent());
+        }
+    }
+
+    /** True when {@code stage} passing was the last outstanding stage of its phase. */
+    private boolean phaseJustCompleted(String runId, StageType stage) {
+        List<StageExecutionEntity> executions = stageExecutionRepository.findByRunId(runId);
+        return executions.stream()
+                .filter(execution -> execution.getStageType().phase() == stage.phase())
+                .allMatch(execution -> execution.getStatus() == StageStatus.PASSED);
     }
 
     /**

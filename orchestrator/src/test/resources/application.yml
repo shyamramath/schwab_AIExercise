@@ -59,6 +59,9 @@ orchestrator:
   verify-build: false
   verify-timeout-seconds: 300
   verify-output-lines: 40
+  checkpoint-enabled: true
+  # Never commit from the test suite.
+  checkpoint-commit: false
   llm:
     api-key: ""
 
