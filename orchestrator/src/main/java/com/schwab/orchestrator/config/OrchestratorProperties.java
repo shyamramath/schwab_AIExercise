@@ -19,14 +19,25 @@ import java.util.Map;
  * @param maxClarificationRounds how many times one stage may stop to ask a human before it must proceed
  * @param stageThreads   size of the pool used to run independent stages (TEST/DOCUMENTATION) in parallel
  * @param writeArtifacts whether stage outputs are also written to disk under {@code workspaceRoot}
+ * @param verifyBuild    whether a proposed change is compiled and tested before a human reviews it
+ * @param verifyCommand  the build command run against the sandbox copy, e.g. {@code mvn -q -B test}
+ * @param verifyTimeoutSeconds how long that build may take before it is treated as failed
+ * @param verifyOutputLines how many trailing lines of build output are fed back to the agent
  */
 @ConfigurationProperties(prefix = "orchestrator")
 public record OrchestratorProperties(String workspaceRoot, String repoRoot, String sourceRoot,
                                       String basePackagePath, Map<String, List<String>> focusFiles,
                                       Map<String, List<String>> skills, String promptDir, int maxRevisions,
-                                      int stageThreads, boolean writeArtifacts, int maxClarificationRounds) {
+                                      int stageThreads, boolean writeArtifacts, int maxClarificationRounds,
+                                      boolean verifyBuild, List<String> verifyCommand,
+                                      int verifyTimeoutSeconds, int verifyOutputLines) {
 
     public OrchestratorProperties {
+        verifyCommand = verifyCommand == null || verifyCommand.isEmpty()
+                ? List.of("mvn", "-q", "-B", "test")
+                : List.copyOf(verifyCommand);
+        verifyTimeoutSeconds = verifyTimeoutSeconds <= 0 ? 300 : verifyTimeoutSeconds;
+        verifyOutputLines = verifyOutputLines <= 0 ? 60 : verifyOutputLines;
         workspaceRoot = workspaceRoot == null ? "runs" : workspaceRoot;
         repoRoot = repoRoot == null ? "." : repoRoot;
         sourceRoot = sourceRoot == null ? "" : sourceRoot;
@@ -40,7 +51,8 @@ public record OrchestratorProperties(String workspaceRoot, String repoRoot, Stri
 
     /** Every value at its default - the canonical constructor normalises nulls and non-positives. */
     public static OrchestratorProperties defaults() {
-        return new OrchestratorProperties(null, null, null, null, null, null, null, 0, 0, false, 0);
+        return new OrchestratorProperties(null, null, null, null, null, null, null, 0, 0, false, 0,
+                false, null, 0, 0);
     }
 
     /** The engineering standards configured for a stage, in the order they should be presented. */

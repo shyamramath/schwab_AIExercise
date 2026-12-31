@@ -54,6 +54,11 @@ orchestrator:
   max-clarification-rounds: 2
   stage-threads: 2
   write-artifacts: false
+  # Off for the suite at large: running a full Maven build per stage would take minutes per test.
+  # BuildVerifierTest enables it explicitly.
+  verify-build: false
+  verify-timeout-seconds: 300
+  verify-output-lines: 40
   llm:
     api-key: ""
 

@@ -86,6 +86,14 @@ orchestrator:
   stage-threads: 4
   write-artifacts: true
 
+  # --- verification: compile and test a proposed change before a human reviews it ---------
+  # Runs against a throwaway copy of the repository, never the working tree. A failure becomes a
+  # retry reason, so the agent gets the build errors and another attempt.
+  verify-build: true
+  verify-command: ["mvn", "-q", "-B", "test"]
+  verify-timeout-seconds: 300
+  verify-output-lines: 60
+
   llm:
     # Falls back to the ANTHROPIC_API_KEY environment variable; empty means the deterministic
     # template client drives the agents, so the pipeline runs fully offline.
