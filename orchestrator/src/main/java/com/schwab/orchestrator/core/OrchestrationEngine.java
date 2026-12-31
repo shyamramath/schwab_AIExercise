@@ -17,8 +17,12 @@ import com.schwab.orchestrator.gate.PolicyEngine;
 import com.schwab.orchestrator.gate.PolicyViolation;
 import com.schwab.orchestrator.llm.LlmClient;
 import com.schwab.orchestrator.replan.ReplanService;
+import com.schwab.orchestrator.verify.BuildVerifier;
+import com.schwab.orchestrator.verify.VerificationResult;
 import com.schwab.orchestrator.retry.RollbackManager;
 import com.schwab.orchestrator.workspace.ArtifactWriter;
+import com.schwab.orchestrator.workspace.ProposedChangeParser;
+import com.schwab.orchestrator.workspace.ProposedFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -66,6 +70,7 @@ public class OrchestrationEngine {
     private final RollbackManager rollbackManager;
     private final ReplanService replanService;
     private final ArtifactWriter artifactWriter;
+    private final BuildVerifier buildVerifier;
     private final OrchestratorProperties properties;
     private final ExecutorService stageExecutor;
     private final LlmClient llmClient;
@@ -82,6 +87,7 @@ public class OrchestrationEngine {
                                 RollbackManager rollbackManager,
                                 ReplanService replanService,
                                 ArtifactWriter artifactWriter,
+                                BuildVerifier buildVerifier,
                                 OrchestratorProperties properties,
                                 ExecutorService stageExecutor,
                                 LlmClient llmClient,
@@ -96,6 +102,7 @@ public class OrchestrationEngine {
         this.rollbackManager = rollbackManager;
         this.replanService = replanService;
         this.artifactWriter = artifactWriter;
+        this.buildVerifier = buildVerifier;
         this.properties = properties;
         this.stageExecutor = stageExecutor;
         this.llmClient = llmClient;
@@ -364,7 +371,16 @@ public class OrchestrationEngine {
                 return new StageAttemptOutcome(node.type(), StageAttemptOutcome.Kind.NEEDS_CLARIFICATION,
                         output, violations,
                         questions.size() + " question(s) must be answered before this stage can proceed",
-                        attempt, List.copyOf(retryReasons), questions);
+                        attempt, List.copyOf(retryReasons), questions, null);
+            }
+
+            // Compile and test the change before a human is asked to look at it. A build failure
+            // is a retry reason, so the agent gets the errors and another attempt.
+            VerificationResult verification = verifyProducedFiles(node.type(), snapshot, output.content());
+            if (verification.isFailure()) {
+                retryReasons.add("attempt " + attempt + " failed verification: "
+                        + verification.asRetryFeedback());
+                continue;
             }
 
             boolean forcedReview = violations.stream()
@@ -374,18 +390,34 @@ public class OrchestrationEngine {
 
             if (realGate.passed() && !forcedReview) {
                 return new StageAttemptOutcome(node.type(), StageAttemptOutcome.Kind.PASSED, output, violations,
-                        realGate.reason(), attempt, List.copyOf(retryReasons), List.of());
+                        realGate.reason(), attempt, List.copyOf(retryReasons), List.of(), verification);
             }
             String reason = forcedReview
                     ? "high-severity policy violation requires human review before this stage can pass"
                     : realGate.reason();
             return new StageAttemptOutcome(node.type(), StageAttemptOutcome.Kind.NEEDS_APPROVAL, output,
-                    violations, reason, attempt, List.copyOf(retryReasons), List.of());
+                    violations, reason, attempt, List.copyOf(retryReasons), List.of(), verification);
         }
 
         return new StageAttemptOutcome(node.type(), StageAttemptOutcome.Kind.FAILED, null, List.of(),
                 "exit gate never satisfied after " + maxAttempts + " attempt(s)", maxAttempts,
-                List.copyOf(retryReasons), List.of());
+                List.copyOf(retryReasons), List.of(), null);
+    }
+
+    /**
+     * Verifies the stages that actually produce files. The TEST stage is verified together with the
+     * implementation it tests, since its test classes reference code that is not in the tree yet.
+     */
+    private VerificationResult verifyProducedFiles(StageType stage, RunView snapshot, String content) {
+        if (stage != StageType.IMPLEMENTATION && stage != StageType.TEST) {
+            return VerificationResult.skipped("this stage produces no files to build");
+        }
+        List<ProposedFile> files = new ArrayList<>();
+        if (stage == StageType.TEST) {
+            files.addAll(ProposedChangeParser.parse(snapshot.contentOf(StageType.IMPLEMENTATION)));
+        }
+        files.addAll(ProposedChangeParser.parse(content));
+        return buildVerifier.verify(artifactWriter.repoRoot(), files);
     }
 
     // --- outcome application ------------------------------------------------------------
@@ -396,6 +428,15 @@ public class OrchestrationEngine {
 
         for (String retryReason : outcome.retryReasons()) {
             auditLogger.log(runId, node.type(), AuditEventType.STAGE_RETRIED, retryReason);
+        }
+        if (outcome.verification() != null) {
+            VerificationResult verification = outcome.verification();
+            if (verification.status() != VerificationResult.Status.SKIPPED) {
+                auditLogger.log(runId, node.type(),
+                        verification.status() == VerificationResult.Status.PASSED
+                                ? AuditEventType.BUILD_VERIFIED : AuditEventType.BUILD_FAILED,
+                        verification.summary());
+            }
         }
         for (PolicyViolation violation : outcome.violations()) {
             auditLogger.log(runId, node.type(), AuditEventType.POLICY_VIOLATION,
