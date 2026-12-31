@@ -1,5 +1,6 @@
 package com.schwab.orchestrator.llm;
 
+import com.schwab.orchestrator.prompt.PromptLibrary;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,12 +18,13 @@ public class LlmClientFactory {
     private static final Logger log = LoggerFactory.getLogger(LlmClientFactory.class);
 
     @Bean
-    public LlmClient llmClient(@Value("${orchestrator.llm.api-key:${ANTHROPIC_API_KEY:}}") String apiKey) {
+    public LlmClient llmClient(@Value("${orchestrator.llm.api-key:${ANTHROPIC_API_KEY:}}") String apiKey,
+                                PromptLibrary prompts) {
         if (apiKey == null || apiKey.isBlank()) {
             log.info("No Anthropic API key configured - agents will use the deterministic template client");
-            return new TemplateLlmClient();
+            return new TemplateLlmClient(prompts);
         }
         log.info("Anthropic API key detected - agents will call Claude with template fallback on failure");
-        return new FallbackLlmClient(new ClaudeLlmClient(apiKey), new TemplateLlmClient());
+        return new FallbackLlmClient(new ClaudeLlmClient(apiKey), new TemplateLlmClient(prompts));
     }
 }

@@ -53,6 +53,9 @@ public class StageExecutionEntity {
     /** Incremented every time this stage is re-planned/rolled back and re-run, for lineage. */
     private int revision;
 
+    /** How many times this stage has stopped to ask a human a question, bounded by configuration. */
+    private int clarificationRounds;
+
     private Instant startedAt;
 
     private Instant completedAt;
@@ -123,6 +126,14 @@ public class StageExecutionEntity {
 
     public int getRevision() {
         return revision;
+    }
+
+    public int getClarificationRounds() {
+        return clarificationRounds;
+    }
+
+    public void incrementClarificationRounds() {
+        this.clarificationRounds++;
     }
 
     public void incrementRevision() {

@@ -12,7 +12,11 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  */
 public class ScriptedLlmClient implements LlmClient {
 
-    private final LlmClient delegate = new TemplateLlmClient();
+    private final LlmClient delegate;
+
+    public ScriptedLlmClient(LlmClient delegate) {
+        this.delegate = delegate;
+    }
     private final Map<String, Queue<String>> scripted = new ConcurrentHashMap<>();
 
     /** Queues {@code count} canned responses for the given agent role, consumed in order. */

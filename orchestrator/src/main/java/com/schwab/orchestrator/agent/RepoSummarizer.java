@@ -5,55 +5,64 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Gives the ArchitectAgent real codebase context for brownfield reasoning: the package
- * layout of the urlshortener module, plus the full source of a few named files so the
- * agent can reason about actual impacted methods/data flows rather than inventing them.
+ * Gives a stage real source to reason about instead of letting it invent components: the layout of
+ * the configured source tree, plus the full contents of the files named as this scenario's focus.
+ *
+ * <p>Which tree and which files are configuration ({@code orchestrator.source-root},
+ * {@code orchestrator.base-package-path}, {@code orchestrator.focus-files}), so this carries no
+ * knowledge of the project being worked on.
  */
 public final class RepoSummarizer {
-
-    /** Base package of the target module; focus files are named relative to it. */
-    private static final String BASE_PACKAGE_PATH = "com/schwab/urlshortener";
 
     private RepoSummarizer() {
     }
 
-    public static String summarizeUrlShortenerModule(Path repoRootDir, List<String> focusFiles) {
-        if (repoRootDir == null) {
+    /**
+     * @param repoRoot        absolute path of the repository root
+     * @param sourceRoot      source tree to summarize, relative to {@code repoRoot}
+     * @param basePackagePath path within {@code sourceRoot} that focus files are named against
+     * @param focusFiles      files whose full contents to include, named relative to the base package
+     */
+    public static String summarize(Path repoRoot, String sourceRoot, String basePackagePath,
+                                    List<String> focusFiles) {
+        if (repoRoot == null) {
             return "(no repository root provided)";
         }
-        Path moduleSrc = repoRootDir.resolve("urlshortener/src/main/java");
-        if (!Files.isDirectory(moduleSrc)) {
-            return "(urlshortener module source not found at " + moduleSrc + ")";
+        Path sourceDir = sourceRoot == null || sourceRoot.isBlank()
+                ? repoRoot
+                : repoRoot.resolve(sourceRoot);
+        if (!Files.isDirectory(sourceDir)) {
+            return "(source tree not found at " + sourceDir + ")";
         }
 
         StringBuilder sb = new StringBuilder();
-        sb.append("## urlshortener module - package layout\n");
-        try (Stream<Path> walk = Files.walk(moduleSrc)) {
-            List<String> files = walk.filter(p -> p.toString().endsWith(".java"))
-                    .map(moduleSrc::relativize)
+        sb.append("## Source tree: ").append(sourceRoot).append('\n');
+        try (Stream<Path> walk = Files.walk(sourceDir)) {
+            walk.filter(Files::isRegularFile)
+                    .map(sourceDir::relativize)
                     .map(Path::toString)
                     .sorted()
-                    .toList();
-            files.forEach(f -> sb.append("- ").append(f).append('\n'));
+                    .forEach(file -> sb.append("- ").append(file).append('\n'));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
 
         if (focusFiles != null) {
             for (String relativePath : focusFiles) {
-                Path file = resolveFocusFile(moduleSrc, relativePath);
-                if (file != null) {
-                    try {
-                        sb.append("\n## Source: ").append(relativePath).append("\n```java\n");
-                        sb.append(Files.readString(file));
-                        sb.append("\n```\n");
-                    } catch (IOException e) {
-                        sb.append("\n(failed to read ").append(relativePath).append(": ").append(e.getMessage()).append(")\n");
-                    }
+                Path file = resolveFocusFile(sourceDir, basePackagePath, relativePath);
+                if (file == null) {
+                    continue;
+                }
+                try {
+                    sb.append("\n## Source: ").append(relativePath).append("\n```\n")
+                            .append(Files.readString(file))
+                            .append("\n```\n");
+                } catch (IOException e) {
+                    sb.append("\n(failed to read ").append(relativePath).append(": ")
+                            .append(e.getMessage()).append(")\n");
                 }
             }
         }
@@ -61,16 +70,17 @@ public final class RepoSummarizer {
     }
 
     /**
-     * Focus files are named relative to the module's base package ("service/UrlService.java"),
-     * which is how they read in a design document; a path relative to the source root is also
-     * accepted.
+     * Focus files are named relative to the base package ("service/UrlService.java"), which is how
+     * they read in a design document; a path relative to the source root is also accepted.
      */
-    private static Path resolveFocusFile(Path moduleSrc, String relativePath) {
-        Path inBasePackage = moduleSrc.resolve(BASE_PACKAGE_PATH).resolve(relativePath);
-        if (Files.isRegularFile(inBasePackage)) {
-            return inBasePackage;
+    private static Path resolveFocusFile(Path sourceDir, String basePackagePath, String relativePath) {
+        if (basePackagePath != null && !basePackagePath.isBlank()) {
+            Path inBasePackage = sourceDir.resolve(basePackagePath).resolve(relativePath);
+            if (Files.isRegularFile(inBasePackage)) {
+                return inBasePackage;
+            }
         }
-        Path fromSourceRoot = moduleSrc.resolve(relativePath);
+        Path fromSourceRoot = sourceDir.resolve(relativePath);
         return Files.isRegularFile(fromSourceRoot) ? fromSourceRoot : null;
     }
 }

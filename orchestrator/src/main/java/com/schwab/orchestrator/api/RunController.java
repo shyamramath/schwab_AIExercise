@@ -4,6 +4,8 @@ import com.schwab.orchestrator.approval.ApprovalDecision;
 import com.schwab.orchestrator.approval.ApprovalEntity;
 import com.schwab.orchestrator.approval.ApprovalService;
 import com.schwab.orchestrator.audit.AuditEventRepository;
+import com.schwab.orchestrator.clarification.ClarificationEntity;
+import com.schwab.orchestrator.clarification.ClarificationService;
 import com.schwab.orchestrator.core.OrchestrationEngine;
 import com.schwab.orchestrator.core.RunEntity;
 import com.schwab.orchestrator.core.RunRepository;
@@ -14,6 +16,7 @@ import com.schwab.orchestrator.core.StageType;
 import com.schwab.orchestrator.metrics.MetricsService;
 import com.schwab.orchestrator.metrics.PipelineMetricsView;
 import com.schwab.orchestrator.metrics.RunMetricsView;
+import com.schwab.orchestrator.workspace.ChangeApplier;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -40,20 +43,25 @@ public class RunController {
     private final StageExecutionRepository stageExecutionRepository;
     private final RunStateService runStateService;
     private final ApprovalService approvalService;
+    private final ClarificationService clarificationService;
     private final AuditEventRepository auditEventRepository;
     private final MetricsService metricsService;
+    private final ChangeApplier changeApplier;
 
     public RunController(OrchestrationEngine engine, RunRepository runRepository,
                           StageExecutionRepository stageExecutionRepository, RunStateService runStateService,
-                          ApprovalService approvalService, AuditEventRepository auditEventRepository,
-                          MetricsService metricsService) {
+                          ApprovalService approvalService, ClarificationService clarificationService,
+                          AuditEventRepository auditEventRepository,
+                          MetricsService metricsService, ChangeApplier changeApplier) {
         this.engine = engine;
         this.runRepository = runRepository;
         this.stageExecutionRepository = stageExecutionRepository;
         this.runStateService = runStateService;
         this.approvalService = approvalService;
+        this.clarificationService = clarificationService;
         this.auditEventRepository = auditEventRepository;
         this.metricsService = metricsService;
+        this.changeApplier = changeApplier;
     }
 
     @PostMapping
@@ -87,6 +95,40 @@ public class RunController {
         RunEntity run = engine.recordApproval(runId, request.stage(), request.approved(), request.approver(),
                 request.comment());
         return view(run, false);
+    }
+
+    /** Questions agents have raised on this run, answered and unanswered. */
+    @GetMapping("/{runId}/questions")
+    public List<ClarificationResponse> questions(@PathVariable String runId,
+                                                  @RequestParam(defaultValue = "false") boolean openOnly) {
+        runStateService.requireRun(runId);
+        List<ClarificationEntity> clarifications = openOnly
+                ? clarificationService.openFor(runId)
+                : clarificationService.forRun(runId);
+        return clarifications.stream().map(ClarificationResponse::from).toList();
+    }
+
+    /**
+     * Answers questions an agent is waiting on. Once a stage's last question is answered the run
+     * resumes on its own, re-running that stage with the answers in context.
+     */
+    @PostMapping("/{runId}/answers")
+    public RunResponse answer(@PathVariable String runId, @Valid @RequestBody AnswerRequest request) {
+        RunEntity run = null;
+        for (AnswerRequest.Answer answer : request.answers()) {
+            run = engine.recordAnswer(runId, answer.questionId(), answer.answer(), request.answeredBy());
+        }
+        return view(run == null ? runStateService.requireRun(runId) : run, false);
+    }
+
+    /**
+     * Writes the run's produced files into the repository. Separate from the run on purpose: a
+     * completed run never applies itself, and this refuses anything not PASSED and approved.
+     */
+    @PostMapping("/{runId}/apply")
+    public AppliedChangeResponse apply(@PathVariable String runId) {
+        List<String> written = changeApplier.apply(runId);
+        return new AppliedChangeResponse(runId, written.size(), written);
     }
 
     /** Re-ticks a run - useful after an external change, and a no-op for a settled run. */

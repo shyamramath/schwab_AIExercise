@@ -1,10 +1,16 @@
 package com.schwab.orchestrator.llm;
 
+import com.schwab.orchestrator.config.OrchestratorProperties;
+import com.schwab.orchestrator.prompt.PromptLibrary;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class FallbackLlmClientTest {
+
+    private static TemplateLlmClient templateClient() {
+        return new TemplateLlmClient(new PromptLibrary(OrchestratorProperties.defaults()));
+    }
 
     @Test
     void complete_fallsBackToTemplateClientWhenPrimaryFails() {
@@ -19,7 +25,7 @@ class FallbackLlmClientTest {
                 return "claude-live";
             }
         };
-        FallbackLlmClient client = new FallbackLlmClient(failing, new TemplateLlmClient());
+        FallbackLlmClient client = new FallbackLlmClient(failing, templateClient());
 
         String output = client.complete("AGENT_ROLE: TEST\nbody", "SCENARIO_TAG: greenfield\n");
 
@@ -42,7 +48,7 @@ class FallbackLlmClientTest {
                 return "claude-live";
             }
         };
-        FallbackLlmClient client = new FallbackLlmClient(working, new TemplateLlmClient());
+        FallbackLlmClient client = new FallbackLlmClient(working, templateClient());
 
         assertThat(client.complete("AGENT_ROLE: TEST\nbody", "")).contains("from the live model");
         assertThat(client.mode()).isEqualTo("claude-live");

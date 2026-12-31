@@ -106,7 +106,7 @@ class OrchestrationEngineTest {
 
     @Test
     void rejectingTheDesign_rollsBackTheStageAndRaisesItsRevision() {
-        RunEntity run = engine.startRun("ambiguous", FEATURE_REQUEST);
+        RunEntity run = engine.startRun("brownfield", FEATURE_REQUEST);
         String runId = run.getId();
 
         RunEntity afterRejection = engine.recordApproval(runId, StageType.ARCHITECTURE, false,
@@ -124,7 +124,7 @@ class OrchestrationEngineTest {
 
     @Test
     void rejectingTheSameStageTwice_abortsTheRunOnceTheReplanBudgetIsSpent() {
-        RunEntity run = engine.startRun("ambiguous", FEATURE_REQUEST);
+        RunEntity run = engine.startRun("brownfield", FEATURE_REQUEST);
         String runId = run.getId();
 
         engine.recordApproval(runId, StageType.ARCHITECTURE, false, "staff-engineer", "first rejection");
@@ -182,7 +182,7 @@ class OrchestrationEngineTest {
 
     @Test
     void metrics_countInterventionsForARunThatNeededRework() {
-        RunEntity run = engine.startRun("ambiguous", FEATURE_REQUEST);
+        RunEntity run = engine.startRun("brownfield", FEATURE_REQUEST);
         engine.recordApproval(run.getId(), StageType.ARCHITECTURE, false, "staff-engineer", "rework the design");
         engine.recordApproval(run.getId(), StageType.ARCHITECTURE, true, "staff-engineer", "better");
         engine.recordApproval(run.getId(), StageType.IMPLEMENTATION, true, "tech-lead", "ship it");

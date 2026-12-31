@@ -1,6 +1,8 @@
 package com.schwab.orchestrator.core;
 
 import com.schwab.orchestrator.gate.GateResult;
+import com.schwab.orchestrator.workspace.ProposedChangeParser;
+import com.schwab.orchestrator.workspace.ProposedFile;
 
 import java.util.List;
 import java.util.Set;
@@ -47,8 +49,14 @@ public final class DagDefinition {
                         Set.of(StageType.ARCHITECTURE),
                         ctx -> requireUpstreamPassed(ctx, StageType.ARCHITECTURE),
                         ctx -> {
-                            if (isBlank(ctx.run().contentOf(StageType.IMPLEMENTATION))) {
+                            String content = ctx.run().contentOf(StageType.IMPLEMENTATION);
+                            if (isBlank(content)) {
                                 return GateResult.fail("Implementation output was empty");
+                            }
+                            // Prose describing a change is not a change: the stage must yield files.
+                            if (ProposedChangeParser.parse(content).isEmpty()) {
+                                return GateResult.fail("Implementation produced no files; expected at least one "
+                                        + "'### FILE: <path>' block containing the complete file");
                             }
                             if (!ctx.approvalGranted()) {
                                 return GateResult.fail("Code change pending human approval before merge");
@@ -63,7 +71,15 @@ public final class DagDefinition {
                         ctx -> requireUpstreamPassed(ctx, StageType.IMPLEMENTATION),
                         ctx -> {
                             String content = ctx.run().contentOf(StageType.TEST);
-                            if (isBlank(content) || !content.contains("@Test")) {
+                            if (isBlank(content)) {
+                                return GateResult.fail("Test output was empty");
+                            }
+                            List<ProposedFile> testFiles = ProposedChangeParser.parse(content);
+                            if (testFiles.isEmpty()) {
+                                return GateResult.fail("Test stage produced no test files; expected at least one "
+                                        + "'### FILE: <path>' block containing the complete test class");
+                            }
+                            if (testFiles.stream().noneMatch(file -> file.content().contains("@Test"))) {
                                 return GateResult.fail("Generated tests do not contain any @Test methods");
                             }
                             return GateResult.pass();

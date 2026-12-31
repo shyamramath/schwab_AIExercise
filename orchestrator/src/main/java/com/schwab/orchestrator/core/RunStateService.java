@@ -1,5 +1,6 @@
 package com.schwab.orchestrator.core;
 
+import com.schwab.orchestrator.clarification.ClarificationService;
 import org.springframework.stereotype.Service;
 
 import java.util.EnumMap;
@@ -12,10 +13,13 @@ public class RunStateService {
 
     private final RunRepository runRepository;
     private final StageExecutionRepository stageExecutionRepository;
+    private final ClarificationService clarificationService;
 
-    public RunStateService(RunRepository runRepository, StageExecutionRepository stageExecutionRepository) {
+    public RunStateService(RunRepository runRepository, StageExecutionRepository stageExecutionRepository,
+                            ClarificationService clarificationService) {
         this.runRepository = runRepository;
         this.stageExecutionRepository = stageExecutionRepository;
+        this.clarificationService = clarificationService;
     }
 
     public RunEntity requireRun(String runId) {
@@ -33,7 +37,8 @@ public class RunStateService {
         for (StageExecutionEntity execution : executions) {
             outputs.put(execution.getStageType(), execution.toView());
         }
-        return new RunView(run.getId(), run.getScenarioTag(), run.getFeatureRequest(), Map.copyOf(outputs));
+        return new RunView(run.getId(), run.getScenarioTag(), run.getFeatureRequest(), Map.copyOf(outputs),
+                clarificationService.answeredFor(run.getId()));
     }
 
     /** Snapshot with one stage's output overridden - used to evaluate a stage's own exit gate. */
@@ -41,6 +46,7 @@ public class RunStateService {
                                     String contentHash) {
         Map<StageType, StageOutputView> outputs = new EnumMap<>(base.stageOutputs());
         outputs.put(stageType, new StageOutputView(stageType, status, content, contentHash));
-        return new RunView(base.runId(), base.scenarioTag(), base.featureRequest(), Map.copyOf(outputs));
+        return new RunView(base.runId(), base.scenarioTag(), base.featureRequest(), Map.copyOf(outputs),
+                base.clarifications());
     }
 }

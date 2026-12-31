@@ -1,6 +1,7 @@
 package com.schwab.orchestrator.core;
 
 import com.schwab.orchestrator.agent.AgentOutput;
+import com.schwab.orchestrator.clarification.ClarificationQuestion;
 import com.schwab.orchestrator.gate.PolicyViolation;
 
 import java.util.List;
@@ -15,7 +16,7 @@ import java.util.List;
  */
 public record StageAttemptOutcome(StageType stageType, Kind kind, AgentOutput output,
                                    List<PolicyViolation> violations, String reason, int attempts,
-                                   List<String> retryReasons) {
+                                   List<String> retryReasons, List<ClarificationQuestion> questions) {
 
     public enum Kind {
         /** Entry gate refused to dispatch the agent at all. */
@@ -24,12 +25,15 @@ public record StageAttemptOutcome(StageType stageType, Kind kind, AgentOutput ou
         PASSED,
         /** Output is valid but is held for human sign-off (approval stage, or forced by policy). */
         NEEDS_APPROVAL,
+        /** The agent raised questions it needs a human to answer before this stage can be trusted. */
+        NEEDS_CLARIFICATION,
         /** Output never satisfied the exit gate, or the agent errored, and retries are exhausted. */
         FAILED
     }
 
     public static StageAttemptOutcome entryGateFailed(StageType stageType, String reason) {
-        return new StageAttemptOutcome(stageType, Kind.ENTRY_GATE_FAILED, null, List.of(), reason, 0, List.of());
+        return new StageAttemptOutcome(stageType, Kind.ENTRY_GATE_FAILED, null, List.of(), reason, 0,
+                List.of(), List.of());
     }
 
     public boolean hasOutput() {

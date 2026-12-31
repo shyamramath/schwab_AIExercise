@@ -51,12 +51,67 @@ class DagDefinitionTest {
     }
 
     @Test
-    void testExitGate_rejectsOutputWithNoTestMethods() {
+    void testExitGate_rejectsProseThatProducesNoTestFiles() {
         GateResult result = NODES.get(StageType.TEST).exitGate()
                 .evaluate(context(StageType.TEST, "## Test Plan\nWe will test it thoroughly.", true));
 
         assertThat(result.passed()).isFalse();
+        assertThat(result.reason()).contains("no test files");
+    }
+
+    @Test
+    void testExitGate_rejectsATestFileWithNoTestMethods() {
+        String output = """
+                ## Changed Files
+
+                ### FILE: urlshortener/src/test/java/com/schwab/urlshortener/NothingTest.java
+                ```java
+                package com.schwab.urlshortener;
+
+                class NothingTest {
+                    void thisIsNotATest() {
+                    }
+                }
+                ```
+                """;
+
+        GateResult result = NODES.get(StageType.TEST).exitGate()
+                .evaluate(context(StageType.TEST, output, true));
+
+        assertThat(result.passed()).isFalse();
         assertThat(result.reason()).contains("@Test");
+    }
+
+    @Test
+    void testExitGate_acceptsARealTestFile() {
+        String output = """
+                ### FILE: urlshortener/src/test/java/com/schwab/urlshortener/RealTest.java
+                ```java
+                package com.schwab.urlshortener;
+
+                import org.junit.jupiter.api.Test;
+
+                class RealTest {
+                    @Test
+                    void itAsserts() {
+                        org.junit.jupiter.api.Assertions.assertEquals(2, 1 + 1);
+                    }
+                }
+                ```
+                """;
+
+        assertThat(NODES.get(StageType.TEST).exitGate()
+                .evaluate(context(StageType.TEST, output, true)).passed()).isTrue();
+    }
+
+    @Test
+    void implementationExitGate_rejectsProseThatProducesNoFiles() {
+        GateResult result = NODES.get(StageType.IMPLEMENTATION).exitGate()
+                .evaluate(context(StageType.IMPLEMENTATION,
+                        "## Change Summary\nWe would add a method to UrlService.", true));
+
+        assertThat(result.passed()).isFalse();
+        assertThat(result.reason()).contains("no files");
     }
 
     @Test
@@ -93,7 +148,7 @@ class DagDefinitionTest {
 
     @Test
     void entryGate_refusesDispatchUntilUpstreamHasPassed() {
-        RunView empty = new RunView("run-1", "greenfield", "request", Map.of());
+        RunView empty = new RunView("run-1", "greenfield", "request", Map.of(), List.of());
 
         GateResult result = NODES.get(StageType.ARCHITECTURE).entryGate()
                 .evaluate(new GateContext(empty, StageType.ARCHITECTURE, false, List.of()));
@@ -108,6 +163,6 @@ class DagDefinitionTest {
 
     private static RunView runViewWith(StageType stage, String content) {
         return new RunView("run-1", "greenfield", "request",
-                Map.of(stage, new StageOutputView(stage, StageStatus.RUNNING, content, "hash")));
+                Map.of(stage, new StageOutputView(stage, StageStatus.RUNNING, content, "hash")), List.of());
     }
 }
