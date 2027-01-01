@@ -3,9 +3,9 @@
   "scenarioTag" : "ambiguous",
   "featureRequest" : "Links should expire, somehow. Make it work sensibly.",
   "status" : "BLOCKED_ON_APPROVAL",
-  "phase" : "CONSTRUCTION",
-  "phaseIntent" : "The change is implemented, tested, and documented",
-  "capturedAt" : "2027-01-01T21:34:56.770970Z",
+  "phase" : "VALIDATION",
+  "phaseIntent" : "The accumulated evidence is judged fit to release",
+  "capturedAt" : "2027-01-01T21:34:56.830455Z",
   "runCreatedAt" : "2027-01-01T21:33:53.392478Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -71,14 +71,14 @@
   }, {
     "stage" : "RELEASE_READINESS",
     "phase" : "VALIDATION",
-    "status" : "PENDING",
-    "attemptCount" : 0,
+    "status" : "PASSED",
+    "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
-    "outputHash" : null,
-    "inputHashSnapshot" : null,
-    "startedAt" : null,
-    "completedAt" : null,
+    "outputHash" : "d417d2457fffb4c3f23fcb5c825851e9ca3398411d1d956639b7ae600c6cc4fe",
+    "inputHashSnapshot" : "7893393661cb0d18eaa179b7d6893daea85b1cb3cad3a485f8ca0b52f2a9a4b9",
+    "startedAt" : "2027-01-01T21:34:56.824658Z",
+    "completedAt" : "2027-01-01T21:34:56.827246Z",
     "producedFiles" : [ ]
   } ],
   "clarifications" : [ {
@@ -307,6 +307,20 @@
     "id" : 138,
     "timestamp" : "2027-01-01T21:34:56.767800Z",
     "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (template-deterministic, attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 139,
+    "timestamp" : "2027-01-01T21:34:56.825188Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 140,
+    "timestamp" : "2027-01-01T21:34:56.827922Z",
+    "stage" : "RELEASE_READINESS",
     "eventType" : "STAGE_COMPLETED",
     "message" : "Stage passed: exit gate passed (template-deterministic, attempt 1)",
     "causedByEventId" : null
