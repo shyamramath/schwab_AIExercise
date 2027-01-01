@@ -19,6 +19,7 @@ import com.schwab.orchestrator.gate.PolicyViolation;
 import com.schwab.orchestrator.llm.LlmCallException;
 import com.schwab.orchestrator.llm.LlmClient;
 import com.schwab.orchestrator.replan.ReplanService;
+import com.schwab.orchestrator.report.RunReportService;
 import com.schwab.orchestrator.verify.BuildVerifier;
 import com.schwab.orchestrator.verify.VerificationResult;
 import com.schwab.orchestrator.retry.RollbackManager;
@@ -74,6 +75,7 @@ public class OrchestrationEngine {
     private final ReplanService replanService;
     private final ArtifactWriter artifactWriter;
     private final CheckpointService checkpointService;
+    private final RunReportService runReportService;
     private final BuildVerifier buildVerifier;
     private final OrchestratorProperties properties;
     private final ExecutorService stageExecutor;
@@ -92,6 +94,7 @@ public class OrchestrationEngine {
                                 ReplanService replanService,
                                 ArtifactWriter artifactWriter,
                                 CheckpointService checkpointService,
+                                RunReportService runReportService,
                                 BuildVerifier buildVerifier,
                                 OrchestratorProperties properties,
                                 ExecutorService stageExecutor,
@@ -108,6 +111,7 @@ public class OrchestrationEngine {
         this.replanService = replanService;
         this.artifactWriter = artifactWriter;
         this.checkpointService = checkpointService;
+        this.runReportService = runReportService;
         this.buildVerifier = buildVerifier;
         this.properties = properties;
         this.stageExecutor = stageExecutor;
@@ -159,6 +163,7 @@ public class OrchestrationEngine {
             if (ready.isEmpty()) {
                 RunEntity settled = settle(run, byType);
                 checkpointService.capture(runId, checkpointReason(settled, byType));
+                runReportService.write(runId);
                 return settled;
             }
             dispatch(run, ready, byType, executions);
@@ -580,6 +585,10 @@ public class OrchestrationEngine {
             run.setStatus(RunStatus.ABORTED);
             run.setCompletedAt(Instant.now());
             runRepository.save(run);
+            // Checkpoint here: the next tick returns early on a terminal status, so without this
+            // the committed record freezes at whatever the run was doing before it aborted.
+            checkpointService.capture(runId, "run aborted: " + reason);
+            runReportService.write(runId);
             return;
         }
         rollbackManager.rollbackFrom(runId, node.type(), reason);
@@ -595,6 +604,8 @@ public class OrchestrationEngine {
         run.setCompletedAt(Instant.now());
         runRepository.save(run);
         auditLogger.log(run.getId(), execution.getStageType(), AuditEventType.RUN_ABORTED, reason);
+        checkpointService.capture(run.getId(), "run failed: " + reason);
+        runReportService.write(run.getId());
     }
 
     private RunEntity settle(RunEntity run, Map<StageType, StageExecutionEntity> byType) {
