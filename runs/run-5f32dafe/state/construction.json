@@ -1,0 +1,473 @@
+{
+  "runId" : "run-5f32dafe",
+  "scenarioTag" : "brownfield",
+  "featureRequest" : "Let a caller supply their own short alias instead of a generated code, rejecting the request if that alias is already taken. Also make link creation safe to retry: an Idempotency-Key header on a repeat request must return the originally created link rather than creating a second one.",
+  "status" : "ABORTED",
+  "phase" : "CONSTRUCTION",
+  "phaseIntent" : "The change is implemented, tested, and documented",
+  "capturedAt" : "2027-01-01T17:39:31.015050Z",
+  "runCreatedAt" : "2027-01-01T15:54:56.873046Z",
+  "runCompletedAt" : "2027-01-01T17:39:31.005856Z",
+  "stages" : [ {
+    "stage" : "REQUIREMENTS",
+    "phase" : "INCEPTION",
+    "status" : "PASSED",
+    "attemptCount" : 3,
+    "revision" : 0,
+    "clarificationRounds" : 2,
+    "outputHash" : "c648b8838102d583483fa4f531298ca71f5d4b6b961a9c55f9526fedaaf18df6",
+    "inputHashSnapshot" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "startedAt" : "2027-01-01T16:14:25.401165Z",
+    "completedAt" : "2027-01-01T16:16:02.419401Z",
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "ARCHITECTURE",
+    "phase" : "INCEPTION",
+    "status" : "PASSED",
+    "attemptCount" : 2,
+    "revision" : 1,
+    "clarificationRounds" : 0,
+    "outputHash" : "535d4730b7c9b7c860402d1728a1d8d85a78a0cc101976d33831534ea7f1c829",
+    "inputHashSnapshot" : "52520baeb13cc315a171154bc5d76c341eecea2b3155cafa68f599544bff498e",
+    "startedAt" : "2027-01-01T16:34:27.090617Z",
+    "completedAt" : "2027-01-01T16:37:59.243699Z",
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "FAILED",
+    "attemptCount" : 3,
+    "revision" : 2,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : "2027-01-01T17:32:05.597651Z",
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "TEST",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 2,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "DOCUMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 2,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "RELEASE_READINESS",
+    "phase" : "VALIDATION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 2,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  } ],
+  "clarifications" : [ {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict?",
+    "whyItMatters" : "This determines whether the idempotency store must also persist the original request payload for comparison, what exception/status code (e.g. 409 vs 200) the replay-with-different-body case produces, and therefore the shape of the idempotency table and the controller/advice contract.",
+    "answer" : "Reject it. A replayed Idempotency-Key whose request body differs from the original must return 409 Conflict, not the original link. Reusing a key with a different payload is a client bug - almost always a retry loop that mutated its request - and silently returning the first link hides it, leaving the caller believing it created something it did not. So: store a SHA-256 fingerprint of the normalised request body alongside the key, compare on replay, return the original link on a match and 409 on a mismatch.\n\nTwo further requirements, raised by the reviewer rather than by you, which you must also satisfy:\n\n(1) IDEMPOTENCY KEY EXPIRY. Keys must not be retained indefinitely - an unbounded idempotency table grows forever and is a latent operational problem. Keys expire 24 hours after first use (the prevailing convention, Stripe included). A key replayed after expiry is treated as a fresh request, not a conflict. Make the window a configuration key under app.shortener rather than a literal, and state the retention and cleanup implications explicitly in your Migration Notes - including whether expired rows are purged and by what mechanism, since nothing in this system currently runs scheduled work.\n\n(2) The expiry window applies to the idempotency key only. It is unrelated to short-link expiry, which is a separate capability in a later run - do not conflate the two or build link expiry here.",
+    "answeredBy" : "shyamramath",
+    "raisedAt" : "2027-01-01T15:55:40.429928Z",
+    "answeredAt" : "2027-01-01T16:01:19.549045Z"
+  }, {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)?",
+    "whyItMatters" : "This directly determines the validation annotation on the DTO field and therefore which requests are accepted (201) versus rejected (400) — it is observable API behavior, not an internal implementation detail, and must be settled before the validation logic and tests can be written.",
+    "answer" : "Alias spec, settled:\n\nCHARACTER SET: [A-Za-z0-9_-] only - ASCII letters, digits, hyphen, underscore. These are URL-safe unencoded, so a short link never needs percent-encoding. Reject anything else with 400.\n\nLENGTH: 3 to 32 characters inclusive. The upper bound is not arbitrary: ShortLink.code is already @Column(length = 32) from the previous run. Do not exceed it, and do not widen the column - 32 is ample for an alias.\n\nCASE: case-sensitive, matching the existing base62 generated codes. /MyLink and /mylink are different links. Say so in the documentation, because it will surprise some callers.\n\nRESERVED ALIASES: the redirect handler is GET /{code} mapped at the application root, so an alias that collides with a real route is accepted at creation and then never resolvable - Spring prefers the more specific mapping. Reject these as reserved, with 409 (the alias is unavailable, which is the same condition as taken, not a malformed request): api, h2-console, actuator, error, favicon.ico. Put the list in configuration under app.shortener rather than hardcoding it, since the set grows whenever a route is added.\n\nVALIDATION PLACEMENT: express the character set and length as Jakarta Validation annotations on the request record so a malformed alias is a 400 from the existing handler and never reaches the service. Reserved-alias and already-taken checks are service concerns and produce 409.",
+    "answeredBy" : "shyamramath",
+    "raisedAt" : "2027-01-01T16:03:03.401963Z",
+    "answeredAt" : "2027-01-01T16:14:25.377991Z"
+  } ],
+  "approvals" : [ {
+    "stage" : "ARCHITECTURE",
+    "stageRevision" : 0,
+    "decision" : "REJECTED",
+    "approver" : "shyamramath",
+    "comment" : "Drop the scheduled purge. Everything else in this design is approved - keep the IdempotencyKey entity, the SHA-256 fingerprint, 409 on mismatch, the alias spec, the reserved-alias config, and idempotencyKeyTtlHours as a configuration key.\n\nRemove: IdempotencyKeyCleanupTask, the @Scheduled method, and the @EnableScheduling addition to UrlShortenerApplication. Do not add the repository delete query that only the task would have used.\n\nReasoning, which you identified yourself: expiry correctness comes from the isExpired check at lookup, not from purge timing - the task only bounds table growth. The datasource is jdbc:h2:mem, wiped on every restart, so growth is already bounded by process lifetime. That makes a scheduler, the first scheduled work in the system, plus its tests, real complexity for a problem this deployment does not have.\n\nKeep the TTL semantics exactly as designed: a key replayed after idempotencyKeyTtlHours is treated as a fresh request, not a conflict.\n\nIn Migration Notes, state plainly that expired idempotency rows accumulate until restart, that this is acceptable only because persistence is in-memory, and that a purge mechanism becomes necessary the moment this points at a durable datastore. Someone switching the datasource needs to find that written down.",
+    "approvedOutputHash" : "21cdc36b248b2dc0d8f4ab403db95c0f623ea86912e17e860b67f2ea24bd37b2",
+    "requestedAt" : "2027-01-01T16:18:50.935708Z",
+    "decidedAt" : "2027-01-01T16:34:27.067423Z"
+  }, {
+    "stage" : "ARCHITECTURE",
+    "stageRevision" : 1,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Approved at revision 1. Scheduler correctly removed with expiry owned by isExpired at lookup, TTL semantics intact, and the Migration Notes state plainly that rows accumulate and that a purge becomes necessary once persistence is durable. The null-separated fingerprint concatenation is a good unprompted catch - it rules out the ambiguity that plain concatenation would allow.",
+    "approvedOutputHash" : "535d4730b7c9b7c860402d1728a1d8d85a78a0cc101976d33831534ea7f1c829",
+    "requestedAt" : "2027-01-01T16:36:10.430716Z",
+    "decidedAt" : "2027-01-01T16:37:59.235288Z"
+  } ],
+  "auditTrail" : [ {
+    "id" : 27,
+    "timestamp" : "2027-01-01T15:54:56.888319Z",
+    "stage" : null,
+    "eventType" : "RUN_STARTED",
+    "message" : "Run started for scenario 'brownfield'",
+    "causedByEventId" : null
+  }, {
+    "id" : 28,
+    "timestamp" : "2027-01-01T15:54:56.889073Z",
+    "stage" : null,
+    "eventType" : "LLM_MODE_SELECTED",
+    "message" : "Agents are backed by: claude-live(claude-sonnet-5)",
+    "causedByEventId" : null
+  }, {
+    "id" : 29,
+    "timestamp" : "2027-01-01T15:54:56.904969Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 30,
+    "timestamp" : "2027-01-01T15:55:40.431213Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict?",
+    "causedByEventId" : null
+  }, {
+    "id" : 31,
+    "timestamp" : "2027-01-01T16:01:19.549344Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict? -> Reject it. A replayed Idempotency-Key whose request body differs from the original must return 409 Conflict, not the original link. Reusing a key with a different payload is a client bug - almost always a retry loop that mutated its request - and silently returning the first link hides it, leaving the caller believing it created something it did not. So: store a SHA-256 fingerprint of the normalised request body alongside the key, compare on replay, return the original link on a match and 409 on a mismatch.\n\nTwo further requirements, raised by the reviewer rather than by you, which you must also satisfy:\n\n(1) IDEMPOTENCY KEY EXPIRY. Keys must not be retained indefinitely - an unbounded idempotency table grows forever and is a latent operational problem. Keys expire 24 hours after first use (the prevailing convention, Stripe included). A key replayed after expiry is treated as a fresh request, not a conflict. Make the window a configuration key under app.shortener rather than a literal, and state the retention and cleanup implications explicitly in your Migration Notes - including whether expired rows are purged and by what mechanism, since nothing in this system currently runs scheduled work.\n\n(2) The expiry window applies to the idempotency key only. It is unrelated to short-link expiry, which is a separate capability in a later run - do not conflate the two or build link expiry here.",
+    "causedByEventId" : null
+  }, {
+    "id" : 32,
+    "timestamp" : "2027-01-01T16:01:19.556280Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Every question answered; re-running this stage with the answers in context (clarification round 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 33,
+    "timestamp" : "2027-01-01T16:01:19.567578Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 34,
+    "timestamp" : "2027-01-01T16:03:03.402658Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)?",
+    "causedByEventId" : null
+  }, {
+    "id" : 35,
+    "timestamp" : "2027-01-01T16:14:25.378212Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)? -> Alias spec, settled:\n\nCHARACTER SET: [A-Za-z0-9_-] only - ASCII letters, digits, hyphen, underscore. These are URL-safe unencoded, so a short link never needs percent-encoding. Reject anything else with 400.\n\nLENGTH: 3 to 32 characters inclusive. The upper bound is not arbitrary: ShortLink.code is already @Column(length = 32) from the previous run. Do not exceed it, and do not widen the column - 32 is ample for an alias.\n\nCASE: case-sensitive, matching the existing base62 generated codes. /MyLink and /mylink are different links. Say so in the documentation, because it will surprise some callers.\n\nRESERVED ALIASES: the redirect handler is GET /{code} mapped at the application root, so an alias that collides with a real route is accepted at creation and then never resolvable - Spring prefers the more specific mapping. Reject these as reserved, with 409 (the alias is unavailable, which is the same condition as taken, not a malformed request): api, h2-console, actuator, error, favicon.ico. Put the list in configuration under app.shortener rather than hardcoding it, since the set grows whenever a route is added.\n\nVALIDATION PLACEMENT: express the character set and length as Jakarta Validation annotations on the request record so a malformed alias is a 400 from the existing handler and never reaches the service. Reserved-alias and already-taken checks are service concerns and produce 409.",
+    "causedByEventId" : null
+  }, {
+    "id" : 36,
+    "timestamp" : "2027-01-01T16:14:25.384872Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Every question answered; re-running this stage with the answers in context (clarification round 2)",
+    "causedByEventId" : null
+  }, {
+    "id" : 37,
+    "timestamp" : "2027-01-01T16:14:25.402455Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 38,
+    "timestamp" : "2027-01-01T16:16:02.422957Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 39,
+    "timestamp" : "2027-01-01T16:16:02.431224Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 40,
+    "timestamp" : "2027-01-01T16:18:50.938073Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 41,
+    "timestamp" : "2027-01-01T16:34:27.068728Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_REJECTED",
+    "message" : "Rejected by shyamramath: Drop the scheduled purge. Everything else in this design is approved - keep the IdempotencyKey entity, the SHA-256 fingerprint, 409 on mismatch, the alias spec, the reserved-alias config, and idempotencyKeyTtlHours as a configuration key.\n\nRemove: IdempotencyKeyCleanupTask, the @Scheduled method, and the @EnableScheduling addition to UrlShortenerApplication. Do not add the repository delete query that only the task would have used.\n\nReasoning, which you identified yourself: expiry correctness comes from the isExpired check at lookup, not from purge timing - the task only bounds table growth. The datasource is jdbc:h2:mem, wiped on every restart, so growth is already bounded by process lifetime. That makes a scheduler, the first scheduled work in the system, plus its tests, real complexity for a problem this deployment does not have.\n\nKeep the TTL semantics exactly as designed: a key replayed after idempotencyKeyTtlHours is treated as a fresh request, not a conflict.\n\nIn Migration Notes, state plainly that expired idempotency rows accumulate until restart, that this is acceptable only because persistence is in-memory, and that a purge mechanism becomes necessary the moment this points at a durable datastore. Someone switching the datasource needs to find that written down.",
+    "causedByEventId" : null
+  }, {
+    "id" : 42,
+    "timestamp" : "2027-01-01T16:34:27.077379Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 43,
+    "timestamp" : "2027-01-01T16:34:27.078539Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 44,
+    "timestamp" : "2027-01-01T16:34:27.079213Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 45,
+    "timestamp" : "2027-01-01T16:34:27.079793Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 46,
+    "timestamp" : "2027-01-01T16:34:27.080349Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 47,
+    "timestamp" : "2027-01-01T16:34:27.080929Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 48,
+    "timestamp" : "2027-01-01T16:34:27.081601Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 49,
+    "timestamp" : "2027-01-01T16:34:27.082428Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 50,
+    "timestamp" : "2027-01-01T16:34:27.083051Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 51,
+    "timestamp" : "2027-01-01T16:34:27.083698Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 52,
+    "timestamp" : "2027-01-01T16:34:27.091170Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 53,
+    "timestamp" : "2027-01-01T16:36:10.431171Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 54,
+    "timestamp" : "2027-01-01T16:37:59.235779Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Approved at revision 1. Scheduler correctly removed with expiry owned by isExpired at lookup, TTL semantics intact, and the Migration Notes state plainly that rows accumulate and that a purge becomes necessary once persistence is durable. The null-separated fingerprint concatenation is a good unprompted catch - it rules out the ambiguity that plain concatenation would allow.",
+    "causedByEventId" : null
+  }, {
+    "id" : 55,
+    "timestamp" : "2027-01-01T16:37:59.245069Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
+    "causedByEventId" : null
+  }, {
+    "id" : 56,
+    "timestamp" : "2027-01-01T16:37:59.297607Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 57,
+    "timestamp" : "2027-01-01T16:41:17.983583Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_FAILED",
+    "message" : "Dispatch aborted, stage re-queued: Claude API returned HTTP 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Cic2bdJ3Gqh6USJ4M3DBe\"}",
+    "causedByEventId" : null
+  }, {
+    "id" : 58,
+    "timestamp" : "2027-01-01T17:24:11.994890Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 59,
+    "timestamp" : "2027-01-01T17:32:05.575120Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_RETRIED",
+    "message" : "attempt 1 failed verification: the build failed (exit 1)\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[28,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    <nulltype>,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[35,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[42,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[26,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[38,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[49,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[61,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[32,52] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[36,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.repository.IdempotencyKeyRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[39,42] constructor CreateShortLinkRequest in record com.schwab.urlshortener.dto.CreateShortLinkRequest cannot be applied to given types;\n[ERROR]   required: java.lang.String,java.lang.String\n[ERROR]   found:    java.lang.String\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[41,45] method createShortLink in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.dto.CreateShortLinkRequest,java.lang.String\n[ERROR]   found:    com.schwab.urlshortener.dto.CreateShortLinkRequest\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[52,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.repository.IdempotencyKeyRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1482969739030828013/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[63,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.repository.IdempotencyKeyRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException\n",
+    "causedByEventId" : null
+  }, {
+    "id" : 60,
+    "timestamp" : "2027-01-01T17:32:05.577067Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_RETRIED",
+    "message" : "attempt 2 failed verification: the build failed (exit 1)\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[28,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,java.lang.Integer\n[ERROR]   found:    <nulltype>,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[35,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,java.lang.Integer\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[42,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,java.lang.Integer\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[26,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,java.lang.Integer\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[38,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,java.lang.Integer\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[49,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,java.lang.Integer\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[61,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,java.lang.Integer\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[32,52] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,java.lang.Integer\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[36,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[39,42] constructor CreateShortLinkRequest in record com.schwab.urlshortener.dto.CreateShortLinkRequest cannot be applied to given types;\n[ERROR]   required: java.lang.String,java.lang.String\n[ERROR]   found:    java.lang.String\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[41,45] method createShortLink in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.dto.CreateShortLinkRequest,java.lang.String\n[ERROR]   found:    com.schwab.urlshortener.dto.CreateShortLinkRequest\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[52,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-14766774541622870471/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[63,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException\n",
+    "causedByEventId" : null
+  }, {
+    "id" : 61,
+    "timestamp" : "2027-01-01T17:32:05.577690Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_RETRIED",
+    "message" : "attempt 3 failed verification: the build failed (exit 1)\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[28,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    <nulltype>,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[35,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[42,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[26,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[38,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[49,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[61,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[32,52] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[36,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[39,42] constructor CreateShortLinkRequest in record com.schwab.urlshortener.dto.CreateShortLinkRequest cannot be applied to given types;\n[ERROR]   required: java.lang.String,java.lang.String\n[ERROR]   found:    java.lang.String\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[41,45] method createShortLink in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.dto.CreateShortLinkRequest,java.lang.String\n[ERROR]   found:    com.schwab.urlshortener.dto.CreateShortLinkRequest\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[52,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-4310506603533992619/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[63,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException\n",
+    "causedByEventId" : null
+  }, {
+    "id" : 62,
+    "timestamp" : "2027-01-01T17:32:05.578599Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_FAILED",
+    "message" : "Stage failed: exit gate never satisfied after 3 attempt(s)",
+    "causedByEventId" : null
+  }, {
+    "id" : 63,
+    "timestamp" : "2027-01-01T17:32:05.581294Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: exit gate never satisfied after 3 attempt(s)",
+    "causedByEventId" : null
+  }, {
+    "id" : 64,
+    "timestamp" : "2027-01-01T17:32:05.582185Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 2 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 65,
+    "timestamp" : "2027-01-01T17:32:05.582973Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: exit gate never satisfied after 3 attempt(s)",
+    "causedByEventId" : null
+  }, {
+    "id" : 66,
+    "timestamp" : "2027-01-01T17:32:05.583690Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 2 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 67,
+    "timestamp" : "2027-01-01T17:32:05.584428Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: exit gate never satisfied after 3 attempt(s)",
+    "causedByEventId" : null
+  }, {
+    "id" : 68,
+    "timestamp" : "2027-01-01T17:32:05.585139Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 2 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 69,
+    "timestamp" : "2027-01-01T17:32:05.585829Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: exit gate never satisfied after 3 attempt(s)",
+    "causedByEventId" : null
+  }, {
+    "id" : 70,
+    "timestamp" : "2027-01-01T17:32:05.586563Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 2 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 71,
+    "timestamp" : "2027-01-01T17:32:05.598443Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 2)",
+    "causedByEventId" : null
+  }, {
+    "id" : 72,
+    "timestamp" : "2027-01-01T17:39:30.995858Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_RETRIED",
+    "message" : "attempt 1 failed verification: the build failed (exit 1)\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[28,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    <nulltype>,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[35,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[42,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[26,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[38,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[49,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[61,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[32,52] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[36,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[39,42] constructor CreateShortLinkRequest in record com.schwab.urlshortener.dto.CreateShortLinkRequest cannot be applied to given types;\n[ERROR]   required: java.lang.String,java.lang.String\n[ERROR]   found:    java.lang.String\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[41,45] method createShortLink in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.dto.CreateShortLinkRequest,java.lang.String\n[ERROR]   found:    com.schwab.urlshortener.dto.CreateShortLinkRequest\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[52,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-17345763972701620725/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[63,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException\n",
+    "causedByEventId" : null
+  }, {
+    "id" : 73,
+    "timestamp" : "2027-01-01T17:39:30.999710Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_RETRIED",
+    "message" : "attempt 2 failed verification: the build failed (exit 1)\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[28,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    <nulltype>,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[35,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[42,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[26,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[38,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[49,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[61,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[32,52] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[36,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[39,42] constructor CreateShortLinkRequest in record com.schwab.urlshortener.dto.CreateShortLinkRequest cannot be applied to given types;\n[ERROR]   required: java.lang.String,java.lang.String\n[ERROR]   found:    java.lang.String\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[41,45] method createShortLink in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.dto.CreateShortLinkRequest,java.lang.String\n[ERROR]   found:    com.schwab.urlshortener.dto.CreateShortLinkRequest\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[52,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-9794441851677646083/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[63,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties,com.schwab.urlshortener.repository.IdempotencyKeyRepository\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException\n",
+    "causedByEventId" : null
+  }, {
+    "id" : 74,
+    "timestamp" : "2027-01-01T17:39:31.000304Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_RETRIED",
+    "message" : "attempt 3 failed verification: the build failed (exit 1)\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[28,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    <nulltype>,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[35,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java:[42,34] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[26,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[38,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[49,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java:[61,42] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[32,52] constructor ShortenerProperties in record com.schwab.urlshortener.config.ShortenerProperties cannot be applied to given types;\n[ERROR]   required: java.lang.String,int,int,java.util.List<java.lang.String>,int\n[ERROR]   found:    java.lang.String,int,int\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[36,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.repository.IdempotencyKeyRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[39,42] constructor CreateShortLinkRequest in record com.schwab.urlshortener.dto.CreateShortLinkRequest cannot be applied to given types;\n[ERROR]   required: java.lang.String,java.lang.String\n[ERROR]   found:    java.lang.String\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[41,45] method createShortLink in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.dto.CreateShortLinkRequest,java.lang.String\n[ERROR]   found:    com.schwab.urlshortener.dto.CreateShortLinkRequest\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[52,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.repository.IdempotencyKeyRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-1174463321787174442/urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java:[63,36] constructor ShortLinkService in class com.schwab.urlshortener.service.ShortLinkService cannot be applied to given types;\n[ERROR]   required: com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.repository.IdempotencyKeyRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   found:    com.schwab.urlshortener.repository.ShortLinkRepository,com.schwab.urlshortener.service.CodeGeneratorService,com.schwab.urlshortener.config.ShortenerProperties\n[ERROR]   reason: actual and formal argument lists differ in length\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException\n",
+    "causedByEventId" : null
+  }, {
+    "id" : 75,
+    "timestamp" : "2027-01-01T17:39:31.000777Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_FAILED",
+    "message" : "Stage failed: exit gate never satisfied after 3 attempt(s)",
+    "causedByEventId" : null
+  }, {
+    "id" : 76,
+    "timestamp" : "2027-01-01T17:39:31.003862Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "RUN_ABORTED",
+    "message" : "Re-plan budget exhausted (revision 2 of 2): exit gate never satisfied after 3 attempt(s)",
+    "causedByEventId" : null
+  } ]
+}
