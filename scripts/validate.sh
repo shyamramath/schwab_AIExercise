@@ -20,6 +20,11 @@ SERVER_PID=""
 
 PASSED=0
 FAILED=0
+# Run directories that already existed, so the ones this script creates can be removed on exit.
+# Recorded as a snapshot rather than by tracking ids: start_run is called via $(...), which runs in
+# a subshell, so anything it appends to a parent variable is lost.
+PREEXISTING_RUNS="$(mktemp)"
+ls -1 runs 2>/dev/null > "$PREEXISTING_RUNS" || true
 
 # ---------------------------------------------------------------- reporting
 
@@ -45,6 +50,17 @@ cleanup() {
     # Undo anything the apply step wrote into the real module.
     git checkout -- urlshortener 2>/dev/null
     git clean -qfd urlshortener 2>/dev/null
+    # And the state these validation runs wrote. runs/*/state is deliberately not ignored, so
+    # leaving it behind makes throwaway validation runs look like real ones in `git status`.
+    if [[ -f "$PREEXISTING_RUNS" ]]; then
+        for dir in runs/run-*; do
+            [[ -d "$dir" ]] || continue
+            if ! grep -qxF "$(basename "$dir")" "$PREEXISTING_RUNS"; then
+                rm -rf "$dir"
+            fi
+        done
+        rm -f "$PREEXISTING_RUNS"
+    fi
 }
 trap cleanup EXIT
 
