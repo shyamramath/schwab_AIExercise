@@ -80,6 +80,7 @@ public class PromptedAgent implements Agent {
         values.put("scenarioTag", context::scenarioTag);
         values.put("featureRequest", () -> context.run().featureRequest());
         values.put("answeredQuestions", () -> context.run().answeredQuestionsBlock());
+        values.put("reviewerFeedback", () -> context.run().reviewerFeedbackBlock(stage));
         values.put("sourceRoot", properties::sourceRoot);
         values.put("repoSummary", () -> RepoSummarizer.summarize(
                 context.repoRootDir(),

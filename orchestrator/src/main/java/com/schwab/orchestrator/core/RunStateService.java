@@ -1,5 +1,7 @@
 package com.schwab.orchestrator.core;
 
+import com.schwab.orchestrator.approval.ApprovalDecision;
+import com.schwab.orchestrator.approval.ApprovalService;
 import com.schwab.orchestrator.clarification.ClarificationService;
 import org.springframework.stereotype.Service;
 
@@ -14,12 +16,15 @@ public class RunStateService {
     private final RunRepository runRepository;
     private final StageExecutionRepository stageExecutionRepository;
     private final ClarificationService clarificationService;
+    private final ApprovalService approvalService;
 
     public RunStateService(RunRepository runRepository, StageExecutionRepository stageExecutionRepository,
-                            ClarificationService clarificationService) {
+                            ClarificationService clarificationService,
+                            ApprovalService approvalService) {
         this.runRepository = runRepository;
         this.stageExecutionRepository = stageExecutionRepository;
         this.clarificationService = clarificationService;
+        this.approvalService = approvalService;
     }
 
     public RunEntity requireRun(String runId) {
@@ -38,7 +43,16 @@ public class RunStateService {
             outputs.put(execution.getStageType(), execution.toView());
         }
         return new RunView(run.getId(), run.getScenarioTag(), run.getFeatureRequest(), Map.copyOf(outputs),
-                clarificationService.answeredFor(run.getId()));
+                clarificationService.answeredFor(run.getId()), rejectionsFor(run.getId()));
+    }
+
+    /** Every rejection recorded on this run, so a re-planned stage can see why it was sent back. */
+    private List<ReviewerFeedback> rejectionsFor(String runId) {
+        return approvalService.forRun(runId).stream()
+                .filter(approval -> approval.getDecision() == ApprovalDecision.REJECTED)
+                .map(approval -> new ReviewerFeedback(approval.getStageType(), approval.getStageRevision(),
+                        approval.getApprover(), approval.getComment()))
+                .toList();
     }
 
     /** Snapshot with one stage's output overridden - used to evaluate a stage's own exit gate. */
@@ -47,6 +61,6 @@ public class RunStateService {
         Map<StageType, StageOutputView> outputs = new EnumMap<>(base.stageOutputs());
         outputs.put(stageType, new StageOutputView(stageType, status, content, contentHash));
         return new RunView(base.runId(), base.scenarioTag(), base.featureRequest(), Map.copyOf(outputs),
-                base.clarifications());
+                base.clarifications(), base.reviewerFeedback());
     }
 }
