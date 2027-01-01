@@ -82,6 +82,9 @@ public class PromptedAgent implements Agent {
         values.put("answeredQuestions", () -> context.run().answeredQuestionsBlock());
         values.put("reviewerFeedback", () -> context.run().reviewerFeedbackBlock(stage));
         values.put("sourceRoot", properties::sourceRoot);
+        values.put("existingTests", () -> RepoSummarizer.summarizeTests(
+                context.repoRootDir(), properties.testSourceRoot()));
+        values.put("testSourceRoot", properties::testSourceRoot);
         values.put("repoSummary", () -> RepoSummarizer.summarize(
                 context.repoRootDir(),
                 properties.sourceRoot(),

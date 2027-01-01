@@ -12,6 +12,14 @@ The complete contents of every test file you add. For each file, emit exactly:
 <the complete test class, including its package declaration and all imports>
 ```
 
+**Repair what the change broke.** You are shown every existing test in full. The code change you are
+given may have altered a signature those tests depend on - a constructor gaining a parameter, a
+record gaining a component, a method changing arity. Any such test no longer compiles, and the whole
+build fails, including your new tests. For each one affected, emit a corrected version of that file
+under its existing path, carrying forward every test it already contains and adapting only what the
+change requires. Do not delete a test to make the build pass, and do not invent a test for a class
+that does not appear in the source you were shown.
+
 Rules that are enforced automatically:
 - Emit whole test classes, not fragments. What you write here is what gets executed.
 - Every test method must be annotated `@Test` and must assert real behaviour of the code change -

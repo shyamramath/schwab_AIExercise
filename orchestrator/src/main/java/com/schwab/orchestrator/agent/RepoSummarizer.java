@@ -70,6 +70,49 @@ public final class RepoSummarizer {
     }
 
     /**
+     * Every existing test source, inlined in full.
+     *
+     * <p>The TEST stage must be able to repair tests that a signature change has broken, and it
+     * cannot rewrite a file it has no copy of. Given only compiler errors it flails: in run
+     * run-86e6dc9f it spent six attempts failing on the same three files and invented a test for a
+     * class that does not exist.
+     */
+    public static String summarizeTests(Path repoRoot, String testSourceRoot) {
+        if (repoRoot == null || testSourceRoot == null || testSourceRoot.isBlank()) {
+            return "(no test source root configured)";
+        }
+        Path testDir = repoRoot.resolve(testSourceRoot);
+        if (!Files.isDirectory(testDir)) {
+            return "(no test tree at " + testSourceRoot + ")";
+        }
+        List<Path> tests;
+        try (Stream<Path> walk = Files.walk(testDir)) {
+            tests = walk.filter(Files::isRegularFile)
+                    .filter(file -> file.toString().endsWith(".java"))
+                    .sorted()
+                    .toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (tests.isEmpty()) {
+            return "(no tests exist yet)";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("## Existing tests under ").append(testSourceRoot).append('\n');
+        for (Path test : tests) {
+            sb.append("\n### ").append(testDir.relativize(test)).append("\n```java\n");
+            try {
+                sb.append(Files.readString(test));
+            } catch (IOException e) {
+                sb.append("(failed to read: ").append(e.getMessage()).append(")");
+            }
+            sb.append("\n```\n");
+        }
+        return sb.toString();
+    }
+
+    /**
      * Focus files are named relative to the base package ("service/UrlService.java"), which is how
      * they read in a design document; a path relative to the source root is also accepted.
      */
