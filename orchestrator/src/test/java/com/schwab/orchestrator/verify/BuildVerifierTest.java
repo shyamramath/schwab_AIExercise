@@ -1,6 +1,7 @@
 package com.schwab.orchestrator.verify;
 
 import com.schwab.orchestrator.config.OrchestratorProperties;
+import com.schwab.orchestrator.core.StageType;
 import com.schwab.orchestrator.workspace.ProposedFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -28,7 +29,7 @@ class BuildVerifierTest {
     /** A verifier whose "build" is a shell check, so these tests do not take minutes. */
     private BuildVerifier verifierRunning(List<String> command) {
         return new BuildVerifier(new OrchestratorProperties(null, null, "src", "", null, null, null,
-                0, 0, false, 0, true, command, 60, 40, false, false));
+                0, 0, false, 0, true, command, null, 60, 40, false, false));
     }
 
     private void seedProject() throws IOException {
@@ -42,7 +43,7 @@ class BuildVerifierTest {
         seedProject();
         BuildVerifier verifier = verifierRunning(List.of("sh", "-c", "test -f src/Added.java"));
 
-        VerificationResult result = verifier.verify(project,
+        VerificationResult result = verifier.verify(StageType.IMPLEMENTATION, project,
                 List.of(new ProposedFile("src/Added.java", "class Added { }\n")));
 
         assertThat(result.status()).isEqualTo(VerificationResult.Status.PASSED);
@@ -56,7 +57,7 @@ class BuildVerifierTest {
         BuildVerifier verifier = verifierRunning(
                 List.of("sh", "-c", "echo 'Added.java:1: error: cannot find symbol' >&2; exit 1"));
 
-        VerificationResult result = verifier.verify(project,
+        VerificationResult result = verifier.verify(StageType.IMPLEMENTATION, project,
                 List.of(new ProposedFile("src/Added.java", "class Added { Missing m; }\n")));
 
         assertThat(result.isFailure()).isTrue();
@@ -71,7 +72,7 @@ class BuildVerifierTest {
         seedProject();
         BuildVerifier verifier = verifierRunning(List.of("sh", "-c", "exit 1"));
 
-        verifier.verify(project, List.of(
+        verifier.verify(StageType.IMPLEMENTATION, project, List.of(
                 new ProposedFile("src/Added.java", "class Added { }\n"),
                 new ProposedFile("src/Existing.java", "class Existing { int rewritten; }\n")));
 
@@ -89,7 +90,7 @@ class BuildVerifierTest {
         BuildVerifier verifier = verifierRunning(
                 List.of("sh", "-c", "grep -q 'int rewritten' src/Existing.java && test -f src/new/Deep.java"));
 
-        VerificationResult result = verifier.verify(project, List.of(
+        VerificationResult result = verifier.verify(StageType.IMPLEMENTATION, project, List.of(
                 new ProposedFile("src/Existing.java", "class Existing { int rewritten; }\n"),
                 new ProposedFile("src/new/Deep.java", "class Deep { }\n")));
 
@@ -102,7 +103,7 @@ class BuildVerifierTest {
         seedProject();
         BuildVerifier verifier = verifierRunning(List.of("sh", "-c", "exit 0"));
 
-        VerificationResult result = verifier.verify(project,
+        VerificationResult result = verifier.verify(StageType.IMPLEMENTATION, project,
                 List.of(new ProposedFile("../escaped.java", "class Escaped { }\n")));
 
         assertThat(result.isFailure()).isTrue();
@@ -115,9 +116,9 @@ class BuildVerifierTest {
     void verify_treatsATimeoutAsAFailureRatherThanAPass() throws IOException {
         seedProject();
         BuildVerifier verifier = new BuildVerifier(new OrchestratorProperties(null, null, "src", "", null,
-                null, null, 0, 0, false, 0, true, List.of("sh", "-c", "sleep 30"), 1, 40, false, false));
+                null, null, 0, 0, false, 0, true, List.of("sh", "-c", "sleep 30"), null, 1, 40, false, false));
 
-        VerificationResult result = verifier.verify(project,
+        VerificationResult result = verifier.verify(StageType.IMPLEMENTATION, project,
                 List.of(new ProposedFile("src/Added.java", "class Added { }\n")));
 
         assertThat(result.isFailure()).isTrue();
@@ -129,7 +130,7 @@ class BuildVerifierTest {
         seedProject();
         BuildVerifier disabled = new BuildVerifier(OrchestratorProperties.defaults());
 
-        VerificationResult result = disabled.verify(project,
+        VerificationResult result = disabled.verify(StageType.IMPLEMENTATION, project,
                 List.of(new ProposedFile("src/Added.java", "class Added { }\n")));
 
         // Not PASSED: a build that never ran is not evidence the code works.
@@ -143,7 +144,7 @@ class BuildVerifierTest {
         seedProject();
         BuildVerifier verifier = verifierRunning(List.of("definitely-not-a-real-build-tool"));
 
-        VerificationResult result = verifier.verify(project,
+        VerificationResult result = verifier.verify(StageType.IMPLEMENTATION, project,
                 List.of(new ProposedFile("src/Added.java", "class Added { }\n")));
 
         // An unrunnable tool is an environment problem, not a verdict on the change.
@@ -155,7 +156,7 @@ class BuildVerifierTest {
     void verify_isSkippedWhenThereAreNoFiles() throws IOException {
         seedProject();
 
-        assertThat(verifierRunning(List.of("sh", "-c", "exit 0")).verify(project, List.of()).status())
+        assertThat(verifierRunning(List.of("sh", "-c", "exit 0")).verify(StageType.IMPLEMENTATION, project, List.of()).status())
                 .isEqualTo(VerificationResult.Status.SKIPPED);
     }
 }

@@ -15,16 +15,7 @@ orchestrator:
   source-root: urlshortener/src/main/java
   base-package-path: com/schwab/urlshortener
   prompt-dir: ""
-  focus-files:
-    greenfield:
-      - controller/UrlController.java
-      - service/UrlService.java
-    brownfield:
-      - service/AnalyticsService.java
-      - repository/ClickEventRepository.java
-    ambiguous:
-      - model/ShortUrl.java
-      - service/UrlService.java
+  focus-files: {}
   # --- engineering standards injected into each stage's prompt, in order -----------------
   # Each name resolves to resources/skills/<name>.md (overridable via prompt-dir).
   skills:

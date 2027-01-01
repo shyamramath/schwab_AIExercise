@@ -1,6 +1,7 @@
 package com.schwab.orchestrator.verify;
 
 import com.schwab.orchestrator.config.OrchestratorProperties;
+import com.schwab.orchestrator.core.StageType;
 import com.schwab.orchestrator.workspace.ProposedFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,7 +51,7 @@ public class BuildVerifier {
      *
      * @return the outcome, including enough build output to tell an agent what to fix
      */
-    public VerificationResult verify(Path repoRoot, List<ProposedFile> files) {
+    public VerificationResult verify(StageType stage, Path repoRoot, List<ProposedFile> files) {
         if (!properties.verifyBuild()) {
             return VerificationResult.skipped("build verification is disabled "
                     + "(orchestrator.verify-build=false)");
@@ -72,7 +73,7 @@ public class BuildVerifier {
                 Files.createDirectories(target.getParent());
                 Files.writeString(target, file.content());
             }
-            return runBuild(sandbox);
+            return runBuild(stage, sandbox);
         } catch (IOException e) {
             log.warn("Could not prepare the verification sandbox: {}", e.getMessage());
             return VerificationResult.skipped("could not prepare a verification sandbox: " + e.getMessage());
@@ -81,8 +82,8 @@ public class BuildVerifier {
         }
     }
 
-    private VerificationResult runBuild(Path sandbox) {
-        List<String> command = properties.verifyCommand();
+    private VerificationResult runBuild(StageType stage, Path sandbox) {
+        List<String> command = properties.verifyCommandFor(stage.name());
         log.info("Verifying proposed change in {} with: {}", sandbox, String.join(" ", command));
         try {
             Process process = new ProcessBuilder(command)

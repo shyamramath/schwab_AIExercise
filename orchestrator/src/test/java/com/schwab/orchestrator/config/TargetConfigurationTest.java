@@ -34,6 +34,22 @@ class TargetConfigurationTest {
         return artifactWriter.repoRoot().resolve(properties.sourceRoot());
     }
 
+    /**
+     * True once the target has any source at all. A tree that exists but is empty is the legitimate
+     * starting state of a from-scratch build: the base package directory appears when the first run's
+     * code is applied, so asserting it exists beforehand would fail for the expected reason.
+     */
+    private boolean targetHasSource() {
+        if (!Files.isDirectory(sourceTree())) {
+            return false;
+        }
+        try (var paths = Files.walk(sourceTree())) {
+            return paths.anyMatch(path -> path.toString().endsWith(".java"));
+        } catch (java.io.IOException e) {
+            return false;
+        }
+    }
+
     @Test
     void theConfiguredSourceRootResolvesToARealTree() {
         Path sourceTree = sourceTree();
@@ -46,7 +62,7 @@ class TargetConfigurationTest {
 
     @Test
     void theConfiguredBasePackagePathExists() {
-        assumeTrue(Files.isDirectory(sourceTree()), "no target source tree");
+        assumeTrue(targetHasSource(), "target has no source yet - nothing built into it so far");
         assumeTrue(!properties.basePackagePath().isBlank(), "no base package configured");
 
         assertThat(sourceTree().resolve(properties.basePackagePath()))
@@ -56,7 +72,7 @@ class TargetConfigurationTest {
 
     @Test
     void everyConfiguredFocusFileResolves() {
-        assumeTrue(Files.isDirectory(sourceTree()), "no target source tree");
+        assumeTrue(targetHasSource(), "target has no source yet");
         assumeTrue(!properties.focusFiles().isEmpty(), "no focus files configured");
 
         properties.focusFiles().forEach((scenario, files) -> files.forEach(file -> {
