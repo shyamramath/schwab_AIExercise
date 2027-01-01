@@ -94,9 +94,12 @@ orchestrator:
   # including the orchestrator's own test suite: minutes per attempt, and a flake in the
   # orchestrator's tests would fail verification of generated target code, which is nonsense.
   verify-command: ["mvn", "-q", "-B", "-pl", "urlshortener", "test"]
-  # The implementation stage is compiled only - it has produced no tests yet, so a full `test` run
-  # there costs minutes to assert nothing. The test stage runs the command above for real.
-  verify-command-implementation: ["mvn", "-q", "-B", "-pl", "urlshortener", "test-compile"]
+  # Main sources only - deliberately NOT test-compile. A change that alters an existing signature
+  # breaks the previous run's tests by design, and updating those tests is the TEST stage's job,
+  # which runs after this stage is approved. Compiling them here is a deadlock: any signature change
+  # fails verification no matter how correct it is. The TEST stage's full `test` run above is what
+  # proves implementation and tests agree.
+  verify-command-implementation: ["mvn", "-q", "-B", "-pl", "urlshortener", "compile"]
   # Generous enough that a slow build reports real failures rather than a timeout, which tells an
   # agent nothing it can act on and burns a retry for no information.
   verify-timeout-seconds: 900
