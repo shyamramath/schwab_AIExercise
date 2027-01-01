@@ -21,6 +21,8 @@ import java.util.Map;
  * @param writeArtifacts whether stage outputs are also written to disk under {@code workspaceRoot}
  * @param verifyBuild    whether a proposed change is compiled and tested before a human reviews it
  * @param verifyCommand  the build command run against the sandbox copy, e.g. {@code mvn -q -B test}
+ * @param verifyCommandImplementation command for the implementation stage, which has no tests of
+ *                       its own yet; falls back to {@code verifyCommand} when unset
  * @param verifyTimeoutSeconds how long that build may take before it is treated as failed
  * @param verifyOutputLines how many trailing lines of build output are fed back to the agent
  * @param checkpointEnabled whether run state is snapshotted to JSON at each phase boundary
@@ -32,6 +34,7 @@ public record OrchestratorProperties(String workspaceRoot, String repoRoot, Stri
                                       Map<String, List<String>> skills, String promptDir, int maxRevisions,
                                       int stageThreads, boolean writeArtifacts, int maxClarificationRounds,
                                       boolean verifyBuild, List<String> verifyCommand,
+                                      List<String> verifyCommandImplementation,
                                       int verifyTimeoutSeconds, int verifyOutputLines,
                                       boolean checkpointEnabled, boolean checkpointCommit) {
 
@@ -39,6 +42,10 @@ public record OrchestratorProperties(String workspaceRoot, String repoRoot, Stri
         verifyCommand = verifyCommand == null || verifyCommand.isEmpty()
                 ? List.of("mvn", "-q", "-B", "test")
                 : List.copyOf(verifyCommand);
+        verifyCommandImplementation = verifyCommandImplementation == null
+                || verifyCommandImplementation.isEmpty()
+                ? verifyCommand
+                : List.copyOf(verifyCommandImplementation);
         verifyTimeoutSeconds = verifyTimeoutSeconds <= 0 ? 300 : verifyTimeoutSeconds;
         verifyOutputLines = verifyOutputLines <= 0 ? 60 : verifyOutputLines;
         workspaceRoot = workspaceRoot == null ? "runs" : workspaceRoot;
@@ -55,7 +62,12 @@ public record OrchestratorProperties(String workspaceRoot, String repoRoot, Stri
     /** Every value at its default - the canonical constructor normalises nulls and non-positives. */
     public static OrchestratorProperties defaults() {
         return new OrchestratorProperties(null, null, null, null, null, null, null, 0, 0, false, 0,
-                false, null, 0, 0, false, false);
+                false, null, null, 0, 0, false, false);
+    }
+
+    /** The build command to verify a given stage's output with. */
+    public List<String> verifyCommandFor(String stageName) {
+        return "IMPLEMENTATION".equals(stageName) ? verifyCommandImplementation : verifyCommand;
     }
 
     /** The engineering standards configured for a stage, in the order they should be presented. */

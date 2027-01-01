@@ -16,6 +16,7 @@ import com.schwab.orchestrator.gate.GateContext;
 import com.schwab.orchestrator.gate.GateResult;
 import com.schwab.orchestrator.gate.PolicyEngine;
 import com.schwab.orchestrator.gate.PolicyViolation;
+import com.schwab.orchestrator.llm.LlmCallException;
 import com.schwab.orchestrator.llm.LlmClient;
 import com.schwab.orchestrator.replan.ReplanService;
 import com.schwab.orchestrator.verify.BuildVerifier;
@@ -37,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -317,7 +319,14 @@ public class OrchestrationEngine {
 
         for (int i = 0; i < dispatchable.size(); i++) {
             StageNode node = dispatchable.get(i);
-            StageAttemptOutcome outcome = futures.get(i).join();
+            StageAttemptOutcome outcome;
+            try {
+                outcome = futures.get(i).join();
+            } catch (CompletionException e) {
+                // Leave the stage re-dispatchable so that fixing the configuration and calling
+                // /advance resumes the run, rather than stranding it mid-dispatch in RUNNING.
+                throw resetAndRethrow(run.getId(), byType.get(node.type()), e);
+            }
             applyOutcome(run, node, byType.get(node.type()), outcome);
         }
     }
@@ -340,6 +349,16 @@ public class OrchestrationEngine {
             AgentOutput output;
             try {
                 output = agent.execute(context);
+            } catch (LlmCallException e) {
+                // A permanent model failure - bad key, retired model - will fail identically on
+                // every attempt. Burning the retry budget on it only delays the real message.
+                if (!e.isTransient()) {
+                    throw e;
+                }
+                log.warn("Run {} stage {} attempt {} hit a transient model failure: {}", runId,
+                        node.type(), attempt, e.getMessage());
+                retryReasons.add("attempt " + attempt + " errored: " + e.getMessage());
+                continue;
             } catch (RuntimeException e) {
                 log.warn("Run {} stage {} attempt {} threw: {}", runId, node.type(), attempt, e.toString());
                 retryReasons.add("attempt " + attempt + " errored: " + e.getMessage());
@@ -423,7 +442,7 @@ public class OrchestrationEngine {
             files.addAll(ProposedChangeParser.parse(snapshot.contentOf(StageType.IMPLEMENTATION)));
         }
         files.addAll(ProposedChangeParser.parse(content));
-        return buildVerifier.verify(artifactWriter.repoRoot(), files);
+        return buildVerifier.verify(stage, artifactWriter.repoRoot(), files);
     }
 
     // --- outcome application ------------------------------------------------------------
@@ -612,6 +631,22 @@ public class OrchestrationEngine {
     }
 
     // --- helpers ------------------------------------------------------------------------
+
+    /**
+     * Puts a stage that died mid-dispatch back to PENDING and rethrows the underlying cause. The run
+     * stays resumable: the operator sees the real error, fixes it, and calls /advance.
+     */
+    private RuntimeException resetAndRethrow(String runId, StageExecutionEntity execution,
+                                              CompletionException wrapper) {
+        Throwable cause = wrapper.getCause() == null ? wrapper : wrapper.getCause();
+        execution.setStatus(StageStatus.PENDING);
+        stageExecutionRepository.save(execution);
+        auditLogger.log(runId, execution.getStageType(), AuditEventType.STAGE_FAILED,
+                "Dispatch aborted, stage re-queued: " + cause.getMessage());
+        return cause instanceof RuntimeException runtime
+                ? runtime
+                : new IllegalStateException(cause.getMessage(), cause);
+    }
 
     /**
      * Violations the stage's exit gate should see. For most stages that is just its own output.

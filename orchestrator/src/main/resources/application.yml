@@ -36,21 +36,10 @@ orchestrator:
   prompt-dir: ""
 
   # --- what the design stage is shown as real context, per scenario tag -------------------
-  focus-files:
-    greenfield:
-      - controller/UrlController.java
-      - service/UrlService.java
-      - dto/CreateUrlRequest.java
-      - dto/CreateUrlResponse.java
-    brownfield:
-      - service/AnalyticsService.java
-      - service/RateLimiterService.java
-      - dto/AnalyticsResponse.java
-      - repository/ClickEventRepository.java
-    ambiguous:
-      - model/ShortUrl.java
-      - service/UrlService.java
-      - dto/CreateUrlRequest.java
+  # Empty while the target is built from scratch: there is nothing to inline yet. The source tree
+  # listing is always included, so each run sees what earlier runs produced. Re-populate these as
+  # the application grows and a design needs a specific file's full source.
+  focus-files: {}
 
   # --- engineering standards injected into each stage's prompt, in order -----------------
   # Each name resolves to resources/skills/<name>.md (overridable via prompt-dir).
@@ -91,6 +80,9 @@ orchestrator:
   # retry reason, so the agent gets the build errors and another attempt.
   verify-build: true
   verify-command: ["mvn", "-q", "-B", "test"]
+  # The implementation stage is compiled only - it has produced no tests yet, so a full `test` run
+  # there costs minutes to assert nothing. The test stage runs the command above for real.
+  verify-command-implementation: ["mvn", "-q", "-B", "test-compile"]
   verify-timeout-seconds: 300
   verify-output-lines: 60
 
@@ -106,7 +98,16 @@ orchestrator:
   llm:
     # Falls back to the ANTHROPIC_API_KEY environment variable; empty means the deterministic
     # template client drives the agents, so the pipeline runs fully offline.
+    # Never put a real key here - this file is committed.
     api-key: ""
+    # Configurable because model names retire: claude-sonnet-4-5 was retired on 2026-11-30, and a
+    # hardcoded retired name 404s on every call, which the fallback would otherwise absorb into a
+    # green run containing nothing a model wrote.
+    model: claude-sonnet-5
+    # A stage that must emit several complete files needs room; 4096 truncates mid-file, and the
+    # exit gate then reports the symptom ("produced no files") rather than the cause.
+    max-tokens: 16384
+    api-url: https://api.anthropic.com/v1/messages
 
 logging:
   level:

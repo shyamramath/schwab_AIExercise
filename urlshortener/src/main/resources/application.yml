@@ -1,3 +1,6 @@
+# Seeded, not generated: ChangeApplier only writes under src/main/java and src/test/java, so
+# configuration is infrastructure the orchestrator cannot produce. Widening that write surface
+# would weaken the guard that stops an agent writing anywhere interesting.
 server:
   port: 8080
 
@@ -28,3 +31,7 @@ app:
     capacity: 20
     refill-tokens: 20
     refill-period-seconds: 60
+
+logging:
+  level:
+    com.schwab.urlshortener: INFO

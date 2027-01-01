@@ -30,7 +30,16 @@ public class FallbackLlmClient implements LlmClient {
             lastMode = primary.mode();
             return response;
         } catch (LlmCallException e) {
-            log.warn("Falling back to {} after primary LLM failure: {}", fallback.mode(), e.getMessage());
+            // Only weather gets worked around. A misconfiguration must not be absorbed: degrading
+            // past a bad key or a retired model yields a run that passes every gate and returns a
+            // GO verdict with nothing in it written by a model, and the only trace is a line in an
+            // audit payload. Failing loudly is the whole point.
+            if (!e.isTransient()) {
+                log.error("Model call failed permanently; not falling back: {}", e.getMessage());
+                throw e;
+            }
+            log.warn("Falling back to {} after a transient model failure: {}", fallback.mode(),
+                    e.getMessage());
             lastMode = fallback.mode() + " (fallback after: " + e.getMessage() + ")";
             return fallback.complete(systemPrompt, userPrompt);
         }
