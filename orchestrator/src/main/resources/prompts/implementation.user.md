@@ -13,6 +13,10 @@ EXISTING_SOURCE (the current contents of the files this change is most likely to
 replaces these files wholesale, so carry forward anything you are not deliberately changing):
 {{repoSummary}}
 
+REVIEWER_FEEDBACK (a human rejected an earlier revision of this stage - your first obligation is to
+address this; do not resubmit the same approach):
+{{reviewerFeedback}}
+
 ANSWERED_QUESTIONS (a human has already answered these - treat them as settled requirements and do
 not ask them again):
 {{answeredQuestions}}

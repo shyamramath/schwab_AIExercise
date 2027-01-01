@@ -68,7 +68,7 @@ orchestrator:
 
   # --- execution limits ------------------------------------------------------------------
   # How many times a stage may be rolled back and re-planned before the run aborts.
-  max-revisions: 1
+  max-revisions: 2
   # How many times one stage may stop to ask a human before it must proceed on assumptions.
   max-clarification-rounds: 2
   # Concurrency for independent stages (TEST / DOCUMENTATION).

@@ -148,7 +148,7 @@ class DagDefinitionTest {
 
     @Test
     void entryGate_refusesDispatchUntilUpstreamHasPassed() {
-        RunView empty = new RunView("run-1", "greenfield", "request", Map.of(), List.of());
+        RunView empty = new RunView("run-1", "greenfield", "request", Map.of(), List.of(), List.of());
 
         GateResult result = NODES.get(StageType.ARCHITECTURE).entryGate()
                 .evaluate(new GateContext(empty, StageType.ARCHITECTURE, false, List.of()));
@@ -163,6 +163,7 @@ class DagDefinitionTest {
 
     private static RunView runViewWith(StageType stage, String content) {
         return new RunView("run-1", "greenfield", "request",
-                Map.of(stage, new StageOutputView(stage, StageStatus.RUNNING, content, "hash")), List.of());
+                Map.of(stage, new StageOutputView(stage, StageStatus.RUNNING, content, "hash")),
+                List.of(), List.of());
     }
 }
