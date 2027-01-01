@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,8 +23,11 @@ public class ShortLinkController {
     }
 
     @PostMapping
-    public ResponseEntity<ShortLinkResponse> create(@Valid @RequestBody CreateShortLinkRequest request) {
-        ShortLinkResponse response = shortLinkService.createShortLink(request);
+    public ResponseEntity<ShortLinkResponse> create(
+        @Valid @RequestBody CreateShortLinkRequest request,
+        @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey
+    ) {
+        ShortLinkResponse response = shortLinkService.createShortLink(request, idempotencyKey);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }

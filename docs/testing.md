@@ -103,6 +103,20 @@ still consumes a retry.** The LLM client already distinguishes transient from pe
 verification should make the same distinction between "the change is wrong" and "I could not judge
 it".
 
+### A stage can reduce coverage undetected
+
+Run `run-eef8cfdd` repaired `ShortenerPropertiesTest` for a changed constructor and replaced five
+tests with one, dropping every validation test for the configuration record. It passed every gate and
+was applied.
+
+The TEST exit gate checks `@Test` methods exist; build verification checks the suite passes. Neither
+compares a repaired file against what it replaced, and fewer tests still pass. The prompt forbids
+deleting a test to make the build pass — but **an instruction is not a control**, which is exactly why
+the skills mark only genuinely checked rules as **Enforced**.
+
+Recorded rather than fixed, deliberately: see decision 24. Until it is enforced, review the test files
+a run repaired rather than the passing count.
+
 ### Other gaps, recorded not hidden
 
 | Gap | Consequence |

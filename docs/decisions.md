@@ -370,3 +370,44 @@ nothing.
 
 **Consequence.** Worth lowering once verification failures are reliably diagnostic, so a genuinely
 wrong change fails fast and cheap.
+
+---
+
+## 24. A stage can delete tests and every gate stays green
+
+**Context.** Run `run-eef8cfdd` completed, passed every gate, returned GO, and was applied. While
+repairing `ShortenerPropertiesTest` for a changed constructor arity, the test stage replaced five
+tests with one:
+
+```
+- constructor_acceptsValidValues
+- constructor_rejectsBlankBaseUrl            removed
+- constructor_rejectsNullBaseUrl             removed
+- constructor_rejectsNonPositiveCodeLength   removed
+- constructor_rejectsNonPositiveMaxAttempts  removed
++ constructor_storesAllProvidedValues
+```
+
+Every validation test for the configuration record is gone. The module total rose 24 to 28, which
+reads as progress but is +8 in `ShortLinkServiceTest` masking -4 here.
+
+**Why nothing caught it.** The TEST exit gate checks that `@Test` methods *exist*. Build verification
+checks the suite *passes*. Neither compares what a repaired file contains against what it replaced,
+and fewer tests still pass. A stage can quietly drop assertions and every gate reports green.
+
+`test.system.md` already instructs the agent to carry forward every test a file contains and
+explicitly forbids deleting a test to make the build pass. It did it anyway. **An instruction is not
+a control** - that distinction is the whole reason the skills mark only genuinely checked rules as
+**Enforced**, and this one was never enforced.
+
+**Decision.** Recorded rather than fixed. The fix is cheap and obvious - count test methods per
+repaired file, fail the exit gate on a decrease - but three verification bugs have already cost runs
+on this exact surface, and shipping a fourth in haste would be worse than carrying a documented gap.
+
+**Consequence.** Until it is enforced, a reviewer must diff the test files a run repaired, not just
+read the passing count. The run's own artifacts make that possible: `runs/run-eef8cfdd/4-test.md`
+holds exactly what the stage emitted.
+
+**What a fix looks like:** in the TEST exit gate, for every emitted file that already exists, parse
+the `@Test` count in both and reject when the new one is lower. Cheap, mechanical, and it turns an
+instruction into a control.
