@@ -38,7 +38,7 @@
 
 *Why it mattered:* An absolute timestamp is a column set at creation; a TTL is a policy applied at read time,
 
-*Unanswered.*
+**shyamramath answered:** TTL measured from creation, with a configurable default. An absolute timestamp pushes clock-skew handling onto every caller.
 
 **REQUIREMENTS asked:** What should a request for an expired link return - 404, or 410 Gone?
 
@@ -64,4 +64,5 @@ Every state transition, in order. This is the audit trail, not a summary of it.
 | 4 | `CLARIFICATION_REQUESTED` | REQUIREMENTS | Awaiting answer: Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation? |
 | 5 | `CLARIFICATION_REQUESTED` | REQUIREMENTS | Awaiting answer: What should a request for an expired link return - 404, or 410 Gone? |
 | 6 | `CLARIFICATION_REQUESTED` | REQUIREMENTS | Awaiting answer: Are expired links purged, or retained so their click analytics still resolve? |
+| 7 | `CLARIFICATION_ANSWERED` | REQUIREMENTS | Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation? -> TTL measured from creation, with a configurable default. An abs… |
 
