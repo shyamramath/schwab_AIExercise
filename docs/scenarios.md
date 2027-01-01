@@ -4,6 +4,22 @@ Greenfield, brownfield and ambiguous, each shown as it actually ran. Every claim
 to a committed run under `runs/<runId>/` — the stage artifacts, the phase snapshots, and a
 `report.md` rendering the whole thing.
 
+```mermaid
+flowchart LR
+    REQ["request"] --> TAG{"scenarioTag"}
+    TAG -->|greenfield| G["no existing code<br/>to reference"]
+    TAG -->|brownfield| B["full source of the files<br/>most likely to change"]
+    TAG -->|ambiguous| A["the files the ambiguity<br/>bears on"]
+    G --> D["design stage"]
+    B --> D
+    A --> D
+
+    classDef tag fill:#fff3cd,stroke:#b8860b,color:#5c4400
+    classDef ctx fill:#e8f0fe,stroke:#3c6ea5,color:#14304d
+    class TAG tag
+    class G,B,A,D,REQ ctx
+```
+
 `scenarioTag` is not cosmetic: it selects which existing source the design stage is shown as real
 context (`orchestrator.focus-files.<tag>`), so the same engine reasons differently about a new
 capability than about an extension to existing code.
