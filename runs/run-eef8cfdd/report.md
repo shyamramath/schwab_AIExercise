@@ -2,10 +2,12 @@
 
 | | |
 | --- | --- |
-| Status | **BLOCKED_ON_APPROVAL** |
-| Phase reached | Construction |
+| Status | **PASSED** |
+| Phase reached | Validation |
 | Scenario | `brownfield` |
 | Started | 2027-01-01T22:36:32.641937Z |
+| Completed | 2027-01-01T23:32:32.625363Z |
+| Elapsed | 55m 59s |
 | Agents backed by | Agents are backed by: claude-live(claude-sonnet-5) |
 
 ## The request
@@ -17,8 +19,8 @@
 | Phase | Intent | Stages | Outcome |
 | --- | --- | --- | --- |
 | **Inception** | Intent is clarified and a design is agreed | 2 | complete |
-| **Construction** | The change is implemented, tested, and documented | 1 | BLOCKED_ON_APPROVAL |
-| **Validation** | The accumulated evidence is judged fit to release | 0 | not reached |
+| **Construction** | The change is implemented, tested, and documented | 3 | complete |
+| **Validation** | The accumulated evidence is judged fit to release | 1 | complete |
 
 ## Inception
 
@@ -42,13 +44,38 @@
 
 *The change is implemented, tested, and documented*
 
-### IMPLEMENTATION — BLOCKED_ON_APPROVAL (revision 1)
+### IMPLEMENTATION — PASSED (revision 1)
 
 - Agent attempts: 1
+- Took: 7m 32s
 - Output hash: `a59d40be8a7209e6…`
 - Verification: passed — the proposed change compiles and its tests pass
-- Sign-off: **PENDING** by null
+- Sign-off: **GRANTED** by shyamramath
 - Produced 11 file(s)
+
+### TEST — PASSED (revision 1)
+
+- Agent attempts: 2 (retried)
+- Took: 9m 16s
+- Output hash: `0a47dc65f1784001…`
+- Verification: passed — the proposed change compiles and its tests pass
+- Produced 3 file(s)
+
+### DOCUMENTATION — PASSED (revision 1)
+
+- Agent attempts: 1
+- Took: 9m 16s
+- Output hash: `72d7e8a719e45bdd…`
+
+## Validation
+
+*The accumulated evidence is judged fit to release*
+
+### RELEASE_READINESS — PASSED (revision 1)
+
+- Agent attempts: 1
+- Took: 1m 12s
+- Output hash: `c3434f5463bf89e2…`
 
 ## What a human decided
 
@@ -84,7 +111,7 @@ One consequence to get right: because no record is written on failure, a caller 
 | --- | --- | --- | --- | --- | --- |
 | ARCHITECTURE | 0 | **REJECTED** | shyamramath | `58c61b1ccd7f…` | One change. Everything else is approved - the success-only rule, 201 on replay, the fingerprint, 409 handling, the alias spec and reserved list, and no scheduled purge.  Replace response_status and response_body on IdempotencyKey with short_link_id, a reference to the link the original request created. On a replay, load that link and render the response from it exactly as the creation path does.  Why: your own Risks section identifies the problem - the serialized body duplicates data already in short_link and couples the stored bytes to today DTO shape - then proposes to live with it because the 24h TTL bounds the blast radius. It does not need bounding, it needs removing. The response is a pure function of the link row plus app.shortener.base-url, so re-rendering reproduces it exactly, with no duplication and nothing to deserialize.  There is a second reason the blob is wrong. As designed, the record holds no reference to the link it created, so answering which link a given key produced means parsing JSON out of a text column. In a system whose point is an auditable record, a row that cannot be joined to what it caused is a modelling gap, not a storage optimisation.  Keep replay rendering in one place: have the creation path and the replay path call the same mapper, so the two can never drift.  Note the idempotent replay must still return 201 with an identical body - loading and re-rendering is an implementation detail, not a contract change. |
 | ARCHITECTURE | 1 | **GRANTED** | shyamramath | `7d541fedb133…` | Approved at revision 1. IdempotencyKey now stores keyValue, fingerprint, shortLinkId and createdAt only - no duplicated response, nothing to deserialize, and the row joins to what it caused. Creation and replay share toResponse so they cannot drift. Good catch on renewing an expired row in place rather than leaving it to collide with the unique constraint; I had not specified that. |
-| IMPLEMENTATION | 1 | **PENDING** | null | `a59d40be8a72…` |  |
+| IMPLEMENTATION | 1 | **GRANTED** | shyamramath | `a59d40be8a72…` | Approved. Matches the approved design: no stored response, shortLinkId as the reference, creation and replay sharing one mapper, success-only recording, standards all hold. |
 
 ## Files produced
 
@@ -101,6 +128,12 @@ One consequence to get right: because no record is written on failure, a caller 
 - `urlshortener/src/main/java/com/schwab/urlshortener/exception/ReservedAliasException.java`
 - `urlshortener/src/main/java/com/schwab/urlshortener/exception/IdempotencyKeyConflictException.java`
 - `urlshortener/src/main/java/com/schwab/urlshortener/exception/GlobalExceptionHandler.java`
+
+**TEST** — 3 file(s):
+
+- `urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java`
+- `urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java`
+- `urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java`
 
 These were written to the repository only if `POST /api/runs/run-eef8cfdd/apply` was called; a completed run never applies itself.
 
@@ -142,4 +175,15 @@ Every state transition, in order. This is the audit trail, not a summary of it.
 | 30 | `STAGE_STARTED` | IMPLEMENTATION | Entry gate passed; dispatching PromptedAgent (revision 1) |
 | 31 | `BUILD_VERIFIED` | IMPLEMENTATION | the proposed change compiles and its tests pass |
 | 32 | `APPROVAL_REQUESTED` | IMPLEMENTATION | Human approval requested: Code change pending human approval before merge |
+| 33 | `APPROVAL_GRANTED` | IMPLEMENTATION | Approved by shyamramath: Approved. Matches the approved design: no stored response, shortLinkId as the reference, creation and replay sharing one mapper, suc… |
+| 34 | `STAGE_COMPLETED` | IMPLEMENTATION | Stage passed: approved by human reviewer |
+| 35 | `STAGE_STARTED` | TEST | Entry gate passed; dispatching PromptedAgent (revision 1) |
+| 36 | `STAGE_STARTED` | DOCUMENTATION | Entry gate passed; dispatching PromptedAgent (revision 1) |
+| 37 | `STAGE_RETRIED` | TEST | attempt 1 failed verification: the build failed (exit 1) [ERROR] /private/var/folders/fb/fjw72hpj0dx1nm3fxgjmmxrh0000gn/T/orchestrator-verify-165375616170966… |
+| 38 | `BUILD_VERIFIED` | TEST | the proposed change compiles and its tests pass |
+| 39 | `STAGE_COMPLETED` | TEST | Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 2) |
+| 40 | `STAGE_COMPLETED` | DOCUMENTATION | Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1) |
+| 41 | `STAGE_STARTED` | RELEASE_READINESS | Entry gate passed; dispatching PromptedAgent (revision 1) |
+| 42 | `STAGE_COMPLETED` | RELEASE_READINESS | Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1) |
+| 43 | `RUN_COMPLETED` | — | All stages passed; release readiness returned GO |
 
