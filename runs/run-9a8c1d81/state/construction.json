@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "CONSTRUCTION",
   "phaseIntent" : "The change is implemented, tested, and documented",
-  "capturedAt" : "2027-01-01T00:25:56.761769Z",
+  "capturedAt" : "2027-01-01T01:20:20.514036Z",
   "runCreatedAt" : "2027-01-01T00:18:45.841775Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -36,20 +36,20 @@
     "stage" : "IMPLEMENTATION",
     "phase" : "CONSTRUCTION",
     "status" : "BLOCKED_ON_APPROVAL",
-    "attemptCount" : 2,
-    "revision" : 0,
+    "attemptCount" : 3,
+    "revision" : 1,
     "clarificationRounds" : 1,
-    "outputHash" : "946fc7315c69ace26cd4cfe5cfe88ed41108ce8bfd0a899304ab0519df890934",
+    "outputHash" : "1c41130f5fea85d3c3fa59aa5ed425f298f443267d47778bb03f4195cfa7e4cf",
     "inputHashSnapshot" : "efe03006f9f3d07ae2683a3dc798f728ed759bfb951016703eec141624bf0213",
-    "startedAt" : "2027-01-01T00:25:05.235844Z",
+    "startedAt" : "2027-01-01T01:18:42.142619Z",
     "completedAt" : null,
-    "producedFiles" : [ "urlshortener/src/main/java/com/schwab/urlshortener/UrlShortenerApplication.java", "urlshortener/src/main/java/com/schwab/urlshortener/config/ShortenerProperties.java", "urlshortener/src/main/java/com/schwab/urlshortener/model/ShortLink.java", "urlshortener/src/main/java/com/schwab/urlshortener/repository/ShortLinkRepository.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/CodeGenerator.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/LinkService.java", "urlshortener/src/main/java/com/schwab/urlshortener/dto/CreateLinkRequest.java", "urlshortener/src/main/java/com/schwab/urlshortener/dto/LinkResponse.java", "urlshortener/src/main/java/com/schwab/urlshortener/controller/LinkController.java", "urlshortener/src/main/java/com/schwab/urlshortener/controller/RedirectController.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/UrlNotFoundException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/CodeGenerationException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/GlobalExceptionHandler.java" ]
+    "producedFiles" : [ "urlshortener/src/main/java/com/schwab/urlshortener/UrlShortenerApplication.java", "urlshortener/src/main/java/com/schwab/urlshortener/config/ShortenerProperties.java", "urlshortener/src/main/java/com/schwab/urlshortener/model/ShortLink.java", "urlshortener/src/main/java/com/schwab/urlshortener/repository/ShortLinkRepository.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/CodeGenerator.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/ShortLinkWriter.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/LinkService.java", "urlshortener/src/main/java/com/schwab/urlshortener/dto/CreateLinkRequest.java", "urlshortener/src/main/java/com/schwab/urlshortener/dto/LinkResponse.java", "urlshortener/src/main/java/com/schwab/urlshortener/controller/LinkController.java", "urlshortener/src/main/java/com/schwab/urlshortener/controller/RedirectController.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/UrlNotFoundException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/CodeGenerationException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/GlobalExceptionHandler.java" ]
   }, {
     "stage" : "TEST",
     "phase" : "CONSTRUCTION",
     "status" : "PENDING",
     "attemptCount" : 0,
-    "revision" : 0,
+    "revision" : 1,
     "clarificationRounds" : 0,
     "outputHash" : null,
     "inputHashSnapshot" : null,
@@ -61,7 +61,7 @@
     "phase" : "CONSTRUCTION",
     "status" : "PENDING",
     "attemptCount" : 0,
-    "revision" : 0,
+    "revision" : 1,
     "clarificationRounds" : 0,
     "outputHash" : null,
     "inputHashSnapshot" : null,
@@ -73,7 +73,7 @@
     "phase" : "VALIDATION",
     "status" : "PENDING",
     "attemptCount" : 0,
-    "revision" : 0,
+    "revision" : 1,
     "clarificationRounds" : 0,
     "outputHash" : null,
     "inputHashSnapshot" : null,
@@ -103,11 +103,20 @@
   }, {
     "stage" : "IMPLEMENTATION",
     "stageRevision" : 0,
+    "decision" : "REJECTED",
+    "approver" : "shyamramath",
+    "comment" : "The DataIntegrityViolationException catch is inside @Transactional, so Spring has already marked the transaction rollback-only and the retry cannot work - commit fails with UnexpectedRollbackException. Move each attempt into its own transaction (REQUIRES_NEW on a collaborator, or retry above the transaction boundary).",
+    "approvedOutputHash" : "946fc7315c69ace26cd4cfe5cfe88ed41108ce8bfd0a899304ab0519df890934",
+    "requestedAt" : "2027-01-01T00:25:56.753056Z",
+    "decidedAt" : "2027-01-01T01:18:42.098138Z"
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "stageRevision" : 1,
     "decision" : "PENDING",
     "approver" : null,
     "comment" : null,
-    "approvedOutputHash" : "946fc7315c69ace26cd4cfe5cfe88ed41108ce8bfd0a899304ab0519df890934",
-    "requestedAt" : "2027-01-01T00:25:56.753056Z",
+    "approvedOutputHash" : "1c41130f5fea85d3c3fa59aa5ed425f298f443267d47778bb03f4195cfa7e4cf",
+    "requestedAt" : "2027-01-01T01:20:20.494466Z",
     "decidedAt" : null
   } ],
   "auditTrail" : [ {
@@ -211,6 +220,90 @@
   }, {
     "id" : 15,
     "timestamp" : "2027-01-01T00:25:56.753405Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Code change pending human approval before merge",
+    "causedByEventId" : null
+  }, {
+    "id" : 16,
+    "timestamp" : "2027-01-01T01:18:42.099891Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "APPROVAL_REJECTED",
+    "message" : "Rejected by shyamramath: The DataIntegrityViolationException catch is inside @Transactional, so Spring has already marked the transaction rollback-only and the retry cannot work - commit fails with UnexpectedRollbackException. Move each attempt into its own transaction (REQUIRES_NEW on a collaborator, or retry above the transaction boundary).",
+    "causedByEventId" : null
+  }, {
+    "id" : 17,
+    "timestamp" : "2027-01-01T01:18:42.121944Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 18,
+    "timestamp" : "2027-01-01T01:18:42.123265Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 19,
+    "timestamp" : "2027-01-01T01:18:42.124273Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 20,
+    "timestamp" : "2027-01-01T01:18:42.125288Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 21,
+    "timestamp" : "2027-01-01T01:18:42.126296Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 22,
+    "timestamp" : "2027-01-01T01:18:42.127251Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 23,
+    "timestamp" : "2027-01-01T01:18:42.128308Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 24,
+    "timestamp" : "2027-01-01T01:18:42.129252Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 25,
+    "timestamp" : "2027-01-01T01:18:42.143709Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 26,
+    "timestamp" : "2027-01-01T01:20:20.486187Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "BUILD_VERIFIED",
+    "message" : "the proposed change compiles and its tests pass",
+    "causedByEventId" : null
+  }, {
+    "id" : 27,
+    "timestamp" : "2027-01-01T01:20:20.494974Z",
     "stage" : "IMPLEMENTATION",
     "eventType" : "APPROVAL_REQUESTED",
     "message" : "Human approval requested: Code change pending human approval before merge",
