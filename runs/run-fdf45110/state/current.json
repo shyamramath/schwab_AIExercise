@@ -2,12 +2,12 @@
   "runId" : "run-fdf45110",
   "scenarioTag" : "ambiguous",
   "featureRequest" : "Links should expire, somehow. Make it work sensibly.",
-  "status" : "BLOCKED_ON_APPROVAL",
+  "status" : "PASSED",
   "phase" : "VALIDATION",
   "phaseIntent" : "The accumulated evidence is judged fit to release",
-  "capturedAt" : "2027-01-01T21:34:56.830455Z",
+  "capturedAt" : "2027-01-01T21:34:56.878147Z",
   "runCreatedAt" : "2027-01-01T21:33:53.392478Z",
-  "runCompletedAt" : null,
+  "runCompletedAt" : "2027-01-01T21:34:56.875438Z",
   "stages" : [ {
     "stage" : "REQUIREMENTS",
     "phase" : "INCEPTION",
@@ -323,6 +323,13 @@
     "stage" : "RELEASE_READINESS",
     "eventType" : "STAGE_COMPLETED",
     "message" : "Stage passed: exit gate passed (template-deterministic, attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 141,
+    "timestamp" : "2027-01-01T21:34:56.875987Z",
+    "stage" : null,
+    "eventType" : "RUN_COMPLETED",
+    "message" : "All stages passed; release readiness returned GO",
     "causedByEventId" : null
   } ]
 }
