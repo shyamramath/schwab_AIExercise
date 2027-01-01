@@ -8,7 +8,12 @@ Links should expire, somehow. Make it work sensibly.
 
 ANSWERED_QUESTIONS (a human has already answered these - treat them as settled requirements and do
 not ask them again):
-(no clarifications were needed on this run)
+- Q: Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation?
+  ANSWER (from shyamramath): TTL measured from creation, with a configurable default. An absolute timestamp pushes clock-skew handling onto every caller.
+- Q: What should a request for an expired link return - 404, or 410 Gone?
+  ANSWER (from shyamramath): 410 Gone. The link existed and no longer does - 404 would be indistinguishable from a code that was never issued.
+- Q: Are expired links purged, or retained so their click analytics still resolve?
+  ANSWER (from shyamramath): Retained. Click analytics for an expired link must still resolve; every read path filters on expiry instead.
 
 ## Scope
 - Service-layer behaviour required to satisfy the request.

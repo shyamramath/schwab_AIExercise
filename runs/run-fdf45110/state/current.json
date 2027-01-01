@@ -2,34 +2,34 @@
   "runId" : "run-fdf45110",
   "scenarioTag" : "ambiguous",
   "featureRequest" : "Links should expire, somehow. Make it work sensibly.",
-  "status" : "BLOCKED_ON_CLARIFICATION",
+  "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T21:34:50.232367Z",
+  "capturedAt" : "2027-01-01T21:34:50.337504Z",
   "runCreatedAt" : "2027-01-01T21:33:53.392478Z",
   "runCompletedAt" : null,
   "stages" : [ {
     "stage" : "REQUIREMENTS",
     "phase" : "INCEPTION",
-    "status" : "BLOCKED_ON_CLARIFICATION",
-    "attemptCount" : 1,
+    "status" : "PASSED",
+    "attemptCount" : 2,
     "revision" : 0,
     "clarificationRounds" : 1,
-    "outputHash" : "aa1e5d041b6574dfef7cff2bdb4dc0f54ba2aaebad37d9de60240c9e9ce96b42",
+    "outputHash" : "822260cee7c0885ab2d9b2e7ce3c5d18d5a99764991cc79c2b0c49b6a99d473d",
     "inputHashSnapshot" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "startedAt" : "2027-01-01T21:33:53.425641Z",
-    "completedAt" : null,
+    "startedAt" : "2027-01-01T21:34:50.301823Z",
+    "completedAt" : "2027-01-01T21:34:50.306746Z",
     "producedFiles" : [ ]
   }, {
     "stage" : "ARCHITECTURE",
     "phase" : "INCEPTION",
-    "status" : "PENDING",
-    "attemptCount" : 0,
+    "status" : "BLOCKED_ON_APPROVAL",
+    "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
-    "outputHash" : null,
-    "inputHashSnapshot" : null,
-    "startedAt" : null,
+    "outputHash" : "1e8b61f241bd059583fe0e9efa173bbe38efc7bea238a17dec46c0f64b714e09",
+    "inputHashSnapshot" : "b01f1cce670839b59607cddb01d684039de91bc55e4e51dc2d38681bae7906d0",
+    "startedAt" : "2027-01-01T21:34:50.317492Z",
     "completedAt" : null,
     "producedFiles" : [ ]
   }, {
@@ -104,12 +104,21 @@
     "stageRevision" : 0,
     "question" : "Are expired links purged, or retained so their click analytics still resolve?",
     "whyItMatters" : "Purging needs a scheduled job and loses history; retaining needs every read path to filter",
-    "answer" : null,
-    "answeredBy" : null,
+    "answer" : "Retained. Click analytics for an expired link must still resolve; every read path filters on expiry instead.",
+    "answeredBy" : "shyamramath",
     "raisedAt" : "2027-01-01T21:33:53.437077Z",
-    "answeredAt" : null
+    "answeredAt" : "2027-01-01T21:34:50.287308Z"
   } ],
-  "approvals" : [ ],
+  "approvals" : [ {
+    "stage" : "ARCHITECTURE",
+    "stageRevision" : 0,
+    "decision" : "PENDING",
+    "approver" : null,
+    "comment" : null,
+    "approvedOutputHash" : "1e8b61f241bd059583fe0e9efa173bbe38efc7bea238a17dec46c0f64b714e09",
+    "requestedAt" : "2027-01-01T21:34:50.328998Z",
+    "decidedAt" : null
+  } ],
   "auditTrail" : [ {
     "id" : 113,
     "timestamp" : "2027-01-01T21:33:53.414066Z",
@@ -165,6 +174,48 @@
     "stage" : "REQUIREMENTS",
     "eventType" : "CLARIFICATION_ANSWERED",
     "message" : "What should a request for an expired link return - 404, or 410 Gone? -> 410 Gone. The link existed and no longer does - 404 would be indistinguishable from a code that was never issued.",
+    "causedByEventId" : null
+  }, {
+    "id" : 121,
+    "timestamp" : "2027-01-01T21:34:50.287379Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "Are expired links purged, or retained so their click analytics still resolve? -> Retained. Click analytics for an expired link must still resolve; every read path filters on expiry instead.",
+    "causedByEventId" : null
+  }, {
+    "id" : 122,
+    "timestamp" : "2027-01-01T21:34:50.290991Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Every question answered; re-running this stage with the answers in context (clarification round 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 123,
+    "timestamp" : "2027-01-01T21:34:50.302802Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 124,
+    "timestamp" : "2027-01-01T21:34:50.309413Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (template-deterministic, attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 125,
+    "timestamp" : "2027-01-01T21:34:50.318190Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 126,
+    "timestamp" : "2027-01-01T21:34:50.329643Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Architecture sign-off pending human approval",
     "causedByEventId" : null
   } ]
 }

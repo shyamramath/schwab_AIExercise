@@ -44,7 +44,7 @@
 
 *Why it mattered:* Determines whether this reuses the existing not-found exception or needs a new exception and
 
-*Unanswered.*
+**shyamramath answered:** 410 Gone. The link existed and no longer does - 404 would be indistinguishable from a code that was never issued.
 
 **REQUIREMENTS asked:** Are expired links purged, or retained so their click analytics still resolve?
 
@@ -65,4 +65,5 @@ Every state transition, in order. This is the audit trail, not a summary of it.
 | 5 | `CLARIFICATION_REQUESTED` | REQUIREMENTS | Awaiting answer: What should a request for an expired link return - 404, or 410 Gone? |
 | 6 | `CLARIFICATION_REQUESTED` | REQUIREMENTS | Awaiting answer: Are expired links purged, or retained so their click analytics still resolve? |
 | 7 | `CLARIFICATION_ANSWERED` | REQUIREMENTS | Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation? -> TTL measured from creation, with a configurable default. An abs… |
+| 8 | `CLARIFICATION_ANSWERED` | REQUIREMENTS | What should a request for an expired link return - 404, or 410 Gone? -> 410 Gone. The link existed and no longer does - 404 would be indistinguishable from a… |
 
