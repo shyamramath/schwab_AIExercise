@@ -1,28 +1,22 @@
 package com.schwab.urlshortener.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+import java.time.Duration;
+import java.util.Set;
 
 /**
- * Binds {@code app.shortener.*} configuration. Every field is validated in the compact
- * constructor so a missing or invalid value fails application startup rather than surfacing
- * as a null-pointer or silent misbehaviour on first request.
+ * Binds the {@code app.shortener.*} configuration block. Every field carries a default so a
+ * missing key surfaces as a documented fallback rather than a {@code NullPointerException} at
+ * first use.
  */
 @ConfigurationProperties(prefix = "app.shortener")
 public record ShortenerProperties(
-    String baseUrl,
-    int codeLength,
-    int codeGenerationMaxAttempts
+    @DefaultValue("http://localhost:8080") String baseUrl,
+    @DefaultValue("7") int codeLength,
+    @DefaultValue("5") int codeGenerationMaxAttempts,
+    @DefaultValue({"api", "h2-console", "actuator", "error", "favicon.ico"}) Set<String> reservedAliases,
+    @DefaultValue("24h") Duration idempotencyKeyTtl
 ) {
-
-    public ShortenerProperties {
-        if (baseUrl == null || baseUrl.isBlank()) {
-            throw new IllegalStateException("app.shortener.base-url must be set");
-        }
-        if (codeLength <= 0) {
-            throw new IllegalStateException("app.shortener.code-length must be positive");
-        }
-        if (codeGenerationMaxAttempts <= 0) {
-            throw new IllegalStateException("app.shortener.code-generation-max-attempts must be positive");
-        }
-    }
 }

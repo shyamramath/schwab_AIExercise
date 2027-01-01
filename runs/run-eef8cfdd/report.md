@@ -186,4 +186,5 @@ Every state transition, in order. This is the audit trail, not a summary of it.
 | 41 | `STAGE_STARTED` | RELEASE_READINESS | Entry gate passed; dispatching PromptedAgent (revision 1) |
 | 42 | `STAGE_COMPLETED` | RELEASE_READINESS | Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1) |
 | 43 | `RUN_COMPLETED` | — | All stages passed; release readiness returned GO |
+| 44 | `CHANGE_APPLIED` | IMPLEMENTATION | Applied 14 file(s) to the repository |
 

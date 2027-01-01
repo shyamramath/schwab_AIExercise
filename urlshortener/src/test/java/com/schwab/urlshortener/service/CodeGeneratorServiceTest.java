@@ -8,6 +8,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -21,10 +24,14 @@ class CodeGeneratorServiceTest {
     @Mock
     private ShortLinkRepository repository;
 
+    private static ShortenerProperties properties(int codeLength, int maxAttempts) {
+        return new ShortenerProperties(
+            "http://localhost:8080", codeLength, maxAttempts, Set.of(), Duration.ofHours(24));
+    }
+
     @Test
     void generateUniqueCode_returnsCandidateOfConfiguredLength_whenFirstAttemptIsUnique() {
-        ShortenerProperties properties = new ShortenerProperties("http://localhost:8080", 7, 5);
-        CodeGeneratorService service = new CodeGeneratorService(repository, properties);
+        CodeGeneratorService service = new CodeGeneratorService(repository, properties(7, 5));
         when(repository.existsByCode(anyString())).thenReturn(false);
 
         String code = service.generateUniqueCode();
@@ -35,8 +42,7 @@ class CodeGeneratorServiceTest {
 
     @Test
     void generateUniqueCode_respectsConfiguredCodeLength() {
-        ShortenerProperties properties = new ShortenerProperties("http://localhost:8080", 12, 5);
-        CodeGeneratorService service = new CodeGeneratorService(repository, properties);
+        CodeGeneratorService service = new CodeGeneratorService(repository, properties(12, 5));
         when(repository.existsByCode(anyString())).thenReturn(false);
 
         String code = service.generateUniqueCode();
@@ -46,8 +52,7 @@ class CodeGeneratorServiceTest {
 
     @Test
     void generateUniqueCode_retriesUntilAnUnusedCandidateIsFound() {
-        ShortenerProperties properties = new ShortenerProperties("http://localhost:8080", 7, 5);
-        CodeGeneratorService service = new CodeGeneratorService(repository, properties);
+        CodeGeneratorService service = new CodeGeneratorService(repository, properties(7, 5));
         when(repository.existsByCode(anyString())).thenReturn(true, true, false);
 
         String code = service.generateUniqueCode();
@@ -58,8 +63,7 @@ class CodeGeneratorServiceTest {
 
     @Test
     void generateUniqueCode_throwsCodeGenerationException_afterExhaustingAllAttempts() {
-        ShortenerProperties properties = new ShortenerProperties("http://localhost:8080", 7, 3);
-        CodeGeneratorService service = new CodeGeneratorService(repository, properties);
+        CodeGeneratorService service = new CodeGeneratorService(repository, properties(7, 3));
         when(repository.existsByCode(anyString())).thenReturn(true);
 
         assertThatThrownBy(service::generateUniqueCode)

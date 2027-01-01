@@ -1,5 +1,6 @@
 package com.schwab.urlshortener.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -23,6 +24,31 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CodeGenerationException.class)
     public ProblemDetail handleGenerationExhausted(CodeGenerationException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
+    @ExceptionHandler(AliasAlreadyExistsException.class)
+    public ProblemDetail handleAliasAlreadyExists(AliasAlreadyExistsException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(ReservedAliasException.class)
+    public ProblemDetail handleReservedAlias(ReservedAliasException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(IdempotencyKeyConflictException.class)
+    public ProblemDetail handleIdempotencyConflict(IdempotencyKeyConflictException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        // Covers the alias-uniqueness and idempotency-key races that slip past the
+        // pre-insert check; the database's unique constraint is the actual guard.
+        return ProblemDetail.forStatusAndDetail(
+            HttpStatus.CONFLICT,
+            "The request conflicts with an existing resource. Please retry with a different value."
+        );
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
