@@ -2,12 +2,12 @@
   "runId" : "run-eef8cfdd",
   "scenarioTag" : "brownfield",
   "featureRequest" : "Let a caller supply their own short alias instead of a generated code, rejecting the request if that alias is already taken. Also make link creation safe to retry: an Idempotency-Key header on a repeat request must return the originally created link rather than creating a second one. Settled decisions you do not need to ask about: a replayed key whose request body differs returns 409 Conflict, compared via a SHA-256 fingerprint of the normalised body; keys expire after a configurable window defaulting to 24 hours, enforced by a timestamp comparison at lookup with no scheduled purge and no background cleanup; aliases match ^[A-Za-z0-9_-]{3,32}$ case-sensitively within the existing 32-character code column, and api, h2-console, actuator, error and favicon.ico are reserved and rejected with 409 from a configurable list.",
-  "status" : "BLOCKED_ON_APPROVAL",
+  "status" : "PASSED",
   "phase" : "VALIDATION",
   "phaseIntent" : "The accumulated evidence is judged fit to release",
-  "capturedAt" : "2027-01-01T23:32:32.561299Z",
+  "capturedAt" : "2027-01-01T23:32:32.630401Z",
   "runCreatedAt" : "2027-01-01T22:36:32.641937Z",
-  "runCompletedAt" : null,
+  "runCompletedAt" : "2027-01-01T23:32:32.625363Z",
   "stages" : [ {
     "stage" : "REQUIREMENTS",
     "phase" : "INCEPTION",
@@ -421,6 +421,13 @@
     "stage" : "RELEASE_READINESS",
     "eventType" : "STAGE_COMPLETED",
     "message" : "Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 43,
+    "timestamp" : "2027-01-01T23:32:32.626913Z",
+    "stage" : null,
+    "eventType" : "RUN_COMPLETED",
+    "message" : "All stages passed; release readiness returned GO",
     "causedByEventId" : null
   } ]
 }
