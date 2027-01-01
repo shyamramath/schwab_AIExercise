@@ -1,5 +1,9 @@
 # Agentic SDLC Orchestration System - Architecture
 
+> **Note.** This describes the engine's design. For *why* each choice was made, what it cost, and
+> how to reverse it, see [decisions.md](decisions.md). For the path from a request to applied code,
+> see [greenfield-walkthrough.md](greenfield-walkthrough.md).
+
 ## What this is
 
 An orchestration engine that drives a software change through the SDLC lifecycle -
