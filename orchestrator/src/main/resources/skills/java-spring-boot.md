@@ -22,6 +22,14 @@
 - Never put `@Transactional` on a controller or a private method — Spring's proxying makes the
   latter a no-op, which is a silent bug.
 - Keep the transaction tight: no remote calls or long computation inside one.
+- **Never catch a `DataIntegrityViolationException` and retry inside the same transaction.** Spring
+  has already marked that transaction rollback-only, so the retry's commit fails with
+  `UnexpectedRollbackException` even when it wrote a valid row. If an insert may lose a
+  unique-constraint race and you intend to retry, each attempt must run in its own transaction -
+  delegate to a separate bean annotated `@Transactional(propagation = Propagation.REQUIRES_NEW)`,
+  so the call crosses a Spring proxy rather than being a self-invocation, which would not start a
+  new transaction at all. If you do not intend to retry, let the exception propagate and say so
+  rather than catching it to no effect.
 
 ## Configuration
 - Bind configuration with `@ConfigurationProperties` on a record, not scattered `@Value` fields.

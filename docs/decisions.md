@@ -273,3 +273,46 @@ limiting and caching. Each independently gated, approved, verified, applied, and
 
 **Consequence.** Run 1 is the decision point. If its output is weak, stop and reconsider rather than
 compounding. The application accumulates as a sequence of reviewed changes rather than one dump.
+
+---
+
+## 19. Reviewer feedback is per-run memory; skills are cross-run memory
+
+**Context.** Rejecting a stage rolled its output back and re-ran the agent with identical inputs -
+the reviewer's reasoning stayed in the approval record and never reached a prompt. Fixed by
+carrying `ReviewerFeedback` on `RunView` into a `{{reviewerFeedback}}` placeholder.
+
+But that feedback is scoped to its run. When run 1 was restarted as a fresh run, the same agent
+proposed the same transaction approach again, because the lesson lived only in the run that learned
+it.
+
+**Decision.** Two tiers, deliberately:
+- **Per-run**: answered clarifications and reviewer rejections, carried on `RunView`. They are facts
+  about *this* change and must not leak into unrelated work.
+- **Cross-run**: `resources/skills/*.md`. A rejection that reveals a *class* of mistake - not a
+  detail of one change - gets promoted into a skill, or it is re-litigated on every future run.
+
+**Consequence.** Reviewing is not free: a rejection worth making twice is a skill that has not been
+written yet. Two have been promoted so far - the transaction-retry rule in `java-spring-boot.md`,
+and the `@ExtendWith(MockitoExtension.class)` rule in `testing-standards.md` after generated tests
+failed with null collaborators.
+
+---
+
+## 20. Run 1 aborted once, mostly on orchestrator infrastructure
+
+**Context.** `run-9a8c1d81` reached the test stage and aborted. Four of its six verification
+attempts failed as "did not finish within 300s".
+
+**Cause.** The sandbox ran `mvn test` across the whole reactor, so each verification also ran the
+orchestrator's own 115 tests and their Spring contexts. The agent was told "timeout", which is
+unactionable, and spent its retry and revision budget without ever hearing the real problem. One
+attempt did complete and found a genuine defect: `@Mock` fields with no
+`@ExtendWith(MockitoExtension.class)`.
+
+**Decision.** Verification is scoped with `-pl urlshortener` and the timeout raised to 900s. The
+abort itself was correct behaviour - the gate refused to pass tests that do not pass - but it was
+measuring the wrong thing.
+
+**Consequence.** A verification that reports "timeout" is a bug in the harness, not a verdict on the
+change. Worth watching for.
