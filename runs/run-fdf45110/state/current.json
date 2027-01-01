@@ -1,0 +1,156 @@
+{
+  "runId" : "run-fdf45110",
+  "scenarioTag" : "ambiguous",
+  "featureRequest" : "Links should expire, somehow. Make it work sensibly.",
+  "status" : "BLOCKED_ON_CLARIFICATION",
+  "phase" : "INCEPTION",
+  "phaseIntent" : "Intent is clarified and a design is agreed",
+  "capturedAt" : "2027-01-01T21:33:53.446913Z",
+  "runCreatedAt" : "2027-01-01T21:33:53.392478Z",
+  "runCompletedAt" : null,
+  "stages" : [ {
+    "stage" : "REQUIREMENTS",
+    "phase" : "INCEPTION",
+    "status" : "BLOCKED_ON_CLARIFICATION",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 1,
+    "outputHash" : "aa1e5d041b6574dfef7cff2bdb4dc0f54ba2aaebad37d9de60240c9e9ce96b42",
+    "inputHashSnapshot" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "startedAt" : "2027-01-01T21:33:53.425641Z",
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "ARCHITECTURE",
+    "phase" : "INCEPTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "TEST",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "DOCUMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "RELEASE_READINESS",
+    "phase" : "VALIDATION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  } ],
+  "clarifications" : [ {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation?",
+    "whyItMatters" : "An absolute timestamp is a column set at creation; a TTL is a policy applied at read time,",
+    "answer" : null,
+    "answeredBy" : null,
+    "raisedAt" : "2027-01-01T21:33:53.436170Z",
+    "answeredAt" : null
+  }, {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "What should a request for an expired link return - 404, or 410 Gone?",
+    "whyItMatters" : "Determines whether this reuses the existing not-found exception or needs a new exception and",
+    "answer" : null,
+    "answeredBy" : null,
+    "raisedAt" : "2027-01-01T21:33:53.436809Z",
+    "answeredAt" : null
+  }, {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "Are expired links purged, or retained so their click analytics still resolve?",
+    "whyItMatters" : "Purging needs a scheduled job and loses history; retaining needs every read path to filter",
+    "answer" : null,
+    "answeredBy" : null,
+    "raisedAt" : "2027-01-01T21:33:53.437077Z",
+    "answeredAt" : null
+  } ],
+  "approvals" : [ ],
+  "auditTrail" : [ {
+    "id" : 113,
+    "timestamp" : "2027-01-01T21:33:53.414066Z",
+    "stage" : null,
+    "eventType" : "RUN_STARTED",
+    "message" : "Run started for scenario 'ambiguous'",
+    "causedByEventId" : null
+  }, {
+    "id" : 114,
+    "timestamp" : "2027-01-01T21:33:53.414848Z",
+    "stage" : null,
+    "eventType" : "LLM_MODE_SELECTED",
+    "message" : "Agents are backed by: template-deterministic",
+    "causedByEventId" : null
+  }, {
+    "id" : 115,
+    "timestamp" : "2027-01-01T21:33:53.428515Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 116,
+    "timestamp" : "2027-01-01T21:33:53.437376Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation?",
+    "causedByEventId" : null
+  }, {
+    "id" : 117,
+    "timestamp" : "2027-01-01T21:33:53.437674Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: What should a request for an expired link return - 404, or 410 Gone?",
+    "causedByEventId" : null
+  }, {
+    "id" : 118,
+    "timestamp" : "2027-01-01T21:33:53.437906Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: Are expired links purged, or retained so their click analytics still resolve?",
+    "causedByEventId" : null
+  } ]
+}
