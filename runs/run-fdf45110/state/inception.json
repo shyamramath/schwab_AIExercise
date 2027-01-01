@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_CLARIFICATION",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T21:33:53.446913Z",
+  "capturedAt" : "2027-01-01T21:34:50.161760Z",
   "runCreatedAt" : "2027-01-01T21:33:53.392478Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -86,10 +86,10 @@
     "stageRevision" : 0,
     "question" : "Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation?",
     "whyItMatters" : "An absolute timestamp is a column set at creation; a TTL is a policy applied at read time,",
-    "answer" : null,
-    "answeredBy" : null,
+    "answer" : "TTL measured from creation, with a configurable default. An absolute timestamp pushes clock-skew handling onto every caller.",
+    "answeredBy" : "shyamramath",
     "raisedAt" : "2027-01-01T21:33:53.436170Z",
-    "answeredAt" : null
+    "answeredAt" : "2027-01-01T21:34:50.148747Z"
   }, {
     "askedBy" : "REQUIREMENTS",
     "stageRevision" : 0,
@@ -151,6 +151,13 @@
     "stage" : "REQUIREMENTS",
     "eventType" : "CLARIFICATION_REQUESTED",
     "message" : "Awaiting answer: Are expired links purged, or retained so their click analytics still resolve?",
+    "causedByEventId" : null
+  }, {
+    "id" : 119,
+    "timestamp" : "2027-01-01T21:34:50.149087Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation? -> TTL measured from creation, with a configurable default. An absolute timestamp pushes clock-skew handling onto every caller.",
     "causedByEventId" : null
   } ]
 }
