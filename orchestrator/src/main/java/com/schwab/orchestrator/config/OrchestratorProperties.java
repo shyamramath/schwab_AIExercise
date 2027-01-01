@@ -59,6 +59,15 @@ public record OrchestratorProperties(String workspaceRoot, String repoRoot, Stri
         maxClarificationRounds = maxClarificationRounds <= 0 ? 2 : maxClarificationRounds;
     }
 
+    /**
+     * The test tree matching {@code sourceRoot}, by the Maven convention of src/main -> src/test.
+     * Derived rather than configured: two settings that must agree are two settings that can
+     * disagree.
+     */
+    public String testSourceRoot() {
+        return sourceRoot.contains("src/main/") ? sourceRoot.replace("src/main/", "src/test/") : "";
+    }
+
     /** Every value at its default - the canonical constructor normalises nulls and non-positives. */
     public static OrchestratorProperties defaults() {
         return new OrchestratorProperties(null, null, null, null, null, null, null, 0, 0, false, 0,
