@@ -16,8 +16,16 @@ reference classes and methods that actually exist rather than invented ones.
 | [`orchestrator/`](orchestrator) | The orchestration engine, agents, gates, policy, approvals, audit, metrics, REST API |
 | [`urlshortener/`](urlshortener) | The target system the orchestrator plans changes against |
 
-**[docs/architecture.md](docs/architecture.md) is the design write-up** - execution model,
-gate semantics, failure handling, and the trade-offs taken.
+**Start here:**
+
+| Document | What it covers |
+| --- | --- |
+| [docs/decisions.md](docs/decisions.md) | Every project decision, why it was made, and how to reverse it |
+| [docs/architecture.md](docs/architecture.md) | Execution model, gate semantics, failure handling |
+| [docs/greenfield-walkthrough.md](docs/greenfield-walkthrough.md) | Request → applied code, and how to re-target the engine |
+
+Per-run decisions - the questions agents asked, the answers given, who approved what against which
+content hash - are committed per run to `runs/<runId>/state/<phase>.json`.
 
 ## Quick start
 
@@ -114,7 +122,13 @@ proposed code change, tests, docs, and the release decision.
 | Dynamic re-planning when upstream output changes | `replan/ReplanService` via `inputHashSnapshot` comparison |
 | Audit-grade decision lineage | `audit/` - append-only, hash-stamped, causally linked |
 | Observability | `metrics/MetricsService`, derived from the audit trail |
-| Real LLM integration with graceful degradation | `llm/` - `ClaudeLlmClient` → `FallbackLlmClient` → `TemplateLlmClient` |
+| Real LLM integration with graceful degradation | `llm/` - `ClaudeLlmClient` → `FallbackLlmClient` → `TemplateLlmClient`, degrading only on transient failures |
+| Asking rather than assuming | `clarification/` - questions block their stage until answered |
+| Engineering standards per stage | `skill/SkillLibrary` + `resources/skills/` |
+| Generated code compiled and tested before review | `verify/BuildVerifier` |
+| Produced files written into the repository | `workspace/ProposedChangeParser`, `workspace/ChangeApplier` |
+| AI-DLC phases and committed state | `core/Phase`, `checkpoint/` |
+| Prompts and standards as editable markdown | `prompt/PromptLibrary`, `resources/prompts/` |
 
 ## Tests
 

@@ -133,16 +133,16 @@ Being precise about this, because the distinction matters:
 
 ## Known gaps
 
-- **No build verification inside the loop.** `validate.sh` compiles the code *after* applying it,
-  but the implementation exit gate does not compile the proposed change before asking for human
-  approval. A model that emits non-compiling code would reach the approver, who would have to catch
-  it. This is the most valuable thing still missing: compiling and testing the change in a sandbox
-  as an exit gate, feeding failures back into the existing retry budget.
-- **No AI-DLC phase grouping.** The six stages map cleanly onto Inception
-  (requirements, architecture), Construction (implementation, test, documentation), and Validation
-  (release readiness), but nothing in the code expresses the phase boundary - which is where a
-  checkpoint and a commit belong.
-- **Run state is not committed to git.** It is durable in H2 and the artifacts are under
-  `runs/<runId>/`, but there is no per-phase JSON snapshot committed as the portable, reviewable
-  record.
-- **Approvals are unauthenticated.** Any caller can approve as any name.
+- **Approvals are unauthenticated.** Any caller can approve as any name. Real deployment needs the
+  approver bound to an authenticated identity, layered over the existing `ApprovalEntity` record.
+- **Policy rules are textual.** Regex over agent output is cheap and legible but imprecise;
+  `no-destructive-schema-change` deliberately errs toward flagging. Parsing real migration files is
+  the production answer.
+- **Single-process scheduling.** `advance()` runs in the caller's thread. Multi-instance deployment
+  would need the tick to take a per-run lock; the state machine itself would not change.
+- **Build verification copies the whole repository** per attempt. Fine at this size, wasteful at a
+  large one — a worktree or an incremental overlay would be better.
+
+Closed since this document was first written: build verification inside the loop, AI-DLC phase
+grouping, committed run state, and generated code rather than prose about code. See
+[decisions.md](decisions.md) for why each was done the way it was.

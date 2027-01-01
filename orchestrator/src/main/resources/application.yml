@@ -106,7 +106,7 @@ orchestrator:
     model: claude-sonnet-5
     # A stage that must emit several complete files needs room; 4096 truncates mid-file, and the
     # exit gate then reports the symptom ("produced no files") rather than the cause.
-    max-tokens: 16384
+    max-tokens: 32768
     api-url: https://api.anthropic.com/v1/messages
 
 logging:
