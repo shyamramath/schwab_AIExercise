@@ -3,9 +3,9 @@
   "scenarioTag" : "brownfield",
   "featureRequest" : "Let a caller supply their own short alias instead of a generated code, rejecting the request if that alias is already taken. Also make link creation safe to retry: an Idempotency-Key header on a repeat request must return the originally created link rather than creating a second one. Settled decisions you do not need to ask about: a replayed key whose request body differs returns 409 Conflict, compared via a SHA-256 fingerprint of the normalised body; keys expire after a configurable window defaulting to 24 hours, enforced by a timestamp comparison at lookup with no scheduled purge and no background cleanup; aliases match ^[A-Za-z0-9_-]{3,32}$ case-sensitively within the existing 32-character code column, and api, h2-console, actuator, error and favicon.ico are reserved and rejected with 409 from a configurable list.",
   "status" : "BLOCKED_ON_APPROVAL",
-  "phase" : "CONSTRUCTION",
-  "phaseIntent" : "The change is implemented, tested, and documented",
-  "capturedAt" : "2027-01-01T23:31:20.426460Z",
+  "phase" : "VALIDATION",
+  "phaseIntent" : "The accumulated evidence is judged fit to release",
+  "capturedAt" : "2027-01-01T23:32:32.561299Z",
   "runCreatedAt" : "2027-01-01T22:36:32.641937Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -71,14 +71,14 @@
   }, {
     "stage" : "RELEASE_READINESS",
     "phase" : "VALIDATION",
-    "status" : "PENDING",
-    "attemptCount" : 0,
+    "status" : "PASSED",
+    "attemptCount" : 1,
     "revision" : 1,
     "clarificationRounds" : 0,
-    "outputHash" : null,
-    "inputHashSnapshot" : null,
-    "startedAt" : null,
-    "completedAt" : null,
+    "outputHash" : "c3434f5463bf89e2c3c2e90a34070bc062e916e4d748d94950ed8c5fe778bf9b",
+    "inputHashSnapshot" : "f993311dd67fae9d9541b3f74c53dd6e21a8ee38b7336d8c0f399869a7028bbd",
+    "startedAt" : "2027-01-01T23:31:20.484403Z",
+    "completedAt" : "2027-01-01T23:32:32.547298Z",
     "producedFiles" : [ ]
   } ],
   "clarifications" : [ {
@@ -405,6 +405,20 @@
     "id" : 40,
     "timestamp" : "2027-01-01T23:31:20.421533Z",
     "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 41,
+    "timestamp" : "2027-01-01T23:31:20.484930Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 42,
+    "timestamp" : "2027-01-01T23:32:32.551314Z",
+    "stage" : "RELEASE_READINESS",
     "eventType" : "STAGE_COMPLETED",
     "message" : "Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1)",
     "causedByEventId" : null
