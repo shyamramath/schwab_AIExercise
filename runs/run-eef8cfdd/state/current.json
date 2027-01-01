@@ -1,0 +1,124 @@
+{
+  "runId" : "run-eef8cfdd",
+  "scenarioTag" : "brownfield",
+  "featureRequest" : "Let a caller supply their own short alias instead of a generated code, rejecting the request if that alias is already taken. Also make link creation safe to retry: an Idempotency-Key header on a repeat request must return the originally created link rather than creating a second one. Settled decisions you do not need to ask about: a replayed key whose request body differs returns 409 Conflict, compared via a SHA-256 fingerprint of the normalised body; keys expire after a configurable window defaulting to 24 hours, enforced by a timestamp comparison at lookup with no scheduled purge and no background cleanup; aliases match ^[A-Za-z0-9_-]{3,32}$ case-sensitively within the existing 32-character code column, and api, h2-console, actuator, error and favicon.ico are reserved and rejected with 409 from a configurable list.",
+  "status" : "BLOCKED_ON_CLARIFICATION",
+  "phase" : "INCEPTION",
+  "phaseIntent" : "Intent is clarified and a design is agreed",
+  "capturedAt" : "2027-01-01T22:37:44.884146Z",
+  "runCreatedAt" : "2027-01-01T22:36:32.641937Z",
+  "runCompletedAt" : null,
+  "stages" : [ {
+    "stage" : "REQUIREMENTS",
+    "phase" : "INCEPTION",
+    "status" : "BLOCKED_ON_CLARIFICATION",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 1,
+    "outputHash" : "83b614f30922489d37485d47ad32a1226a5484209c4bc5e4b52f494199744aaf",
+    "inputHashSnapshot" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "startedAt" : "2027-01-01T22:36:32.693570Z",
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "ARCHITECTURE",
+    "phase" : "INCEPTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "TEST",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "DOCUMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "RELEASE_READINESS",
+    "phase" : "VALIDATION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  } ],
+  "clarifications" : [ {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "On a successful idempotent replay (matching key + fingerprint), should the response carry the same HTTP status as the original creation (e.g. `201 Created`) or a different status to signal a replay (e.g. `200 OK`)?",
+    "whyItMatters" : "This is an observable part of the API contract; it determines the exact status code the controller returns and what any client/integration test must assert, and changing it later would be a breaking contract change.",
+    "answer" : null,
+    "answeredBy" : null,
+    "raisedAt" : "2027-01-01T22:37:44.865826Z",
+    "answeredAt" : null
+  } ],
+  "approvals" : [ ],
+  "auditTrail" : [ {
+    "id" : 1,
+    "timestamp" : "2027-01-01T22:36:32.659928Z",
+    "stage" : null,
+    "eventType" : "RUN_STARTED",
+    "message" : "Run started for scenario 'brownfield'",
+    "causedByEventId" : null
+  }, {
+    "id" : 2,
+    "timestamp" : "2027-01-01T22:36:32.660604Z",
+    "stage" : null,
+    "eventType" : "LLM_MODE_SELECTED",
+    "message" : "Agents are backed by: claude-live(claude-sonnet-5)",
+    "causedByEventId" : null
+  }, {
+    "id" : 3,
+    "timestamp" : "2027-01-01T22:36:32.696378Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 4,
+    "timestamp" : "2027-01-01T22:37:44.867281Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: On a successful idempotent replay (matching key + fingerprint), should the response carry the same HTTP status as the original creation (e.g. `201 Created`) or a different status to signal a replay (e.g. `200 OK`)?",
+    "causedByEventId" : null
+  } ]
+}
