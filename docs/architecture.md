@@ -21,36 +21,156 @@ designs reference classes and methods that actually exist.
 
 ## The pipeline
 
-```
-                 ┌──────────────┐
-                 │ REQUIREMENTS │
-                 └──────┬───────┘
-                        │
-                 ┌──────▼───────┐
-                 │ ARCHITECTURE │ ◄── human approval (design sign-off)
-                 └──────┬───────┘
-                        │
-                ┌───────▼────────┐
-                │ IMPLEMENTATION │ ◄── human approval (code-change sign-off)
-                └───────┬────────┘
-                        │
-            ┌───────────┴───────────┐
-            │                       │          (dispatched in parallel -
-      ┌─────▼─────┐        ┌────────▼────────┐  neither depends on the other)
-      │   TEST    │        │  DOCUMENTATION  │
-      └─────┬─────┘        └────────┬────────┘
-            │                       │
-            └───────────┬───────────┘
-                        │                       (synchronisation barrier -
-            ┌───────────▼─────────────┐          waits for both)
-            │   RELEASE_READINESS     │
-            └─────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph INC["Inception — intent is clarified and a design is agreed"]
+        REQ["REQUIREMENTS"]
+        ARCH["ARCHITECTURE"]
+    end
+    subgraph CON["Construction — implemented, tested, documented"]
+        IMPL["IMPLEMENTATION"]
+        TEST["TEST"]
+        DOC["DOCUMENTATION"]
+    end
+    subgraph VAL["Validation — evidence judged fit to release"]
+        REL["RELEASE_READINESS"]
+    end
+
+    REQ --> ARCH
+    ARCH --> IMPL
+    IMPL --> TEST
+    IMPL --> DOC
+    TEST --> REL
+    DOC --> REL
+
+    G1(["human sign-off: design"]) -.-> ARCH
+    G2(["human sign-off: code change"]) -.-> IMPL
+
+    classDef gate fill:#fff3cd,stroke:#b8860b,color:#5c4400
+    classDef stage fill:#e8f0fe,stroke:#3c6ea5,color:#14304d
+    class G1,G2 gate
+    class REQ,ARCH,IMPL,TEST,DOC,REL stage
 ```
 
-Defined in `core/DagDefinition.java` as a list of `StageNode` records: dependencies, entry
-gate, exit gate, whether human approval is required, and a retry budget. The engine reads
-this definition; it has no hard-coded stage order, so re-shaping the pipeline means editing
-the definition, not the scheduler.
+TEST and DOCUMENTATION depend only on IMPLEMENTATION, so they are dispatched together.
+RELEASE_READINESS is the synchronisation barrier: it waits for both.
+
+Defined in `core/DagDefinition.java` as a list of `StageNode` records — dependencies, entry gate,
+exit gate, whether human approval is required, and a retry budget. The engine reads this definition;
+it has no hard-coded stage order, so re-shaping the pipeline means editing the definition, not the
+scheduler.
+
+## What a stage can do
+
+Every stage moves through the same lifecycle, whatever work it performs.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING
+    PENDING --> RUNNING: dependencies met, entry gate passes
+    PENDING --> FAILED: entry gate refuses dispatch
+
+    RUNNING --> BLOCKED_ON_CLARIFICATION: agent raised questions
+    BLOCKED_ON_CLARIFICATION --> PENDING: every question answered
+
+    RUNNING --> BLOCKED_ON_APPROVAL: content valid, awaiting sign-off
+    BLOCKED_ON_APPROVAL --> PASSED: approved
+    BLOCKED_ON_APPROVAL --> ROLLED_BACK: rejected
+
+    RUNNING --> PASSED: exit gate passes
+    RUNNING --> RUNNING: retry, gate rejected the content
+    RUNNING --> FAILED: retry budget exhausted
+
+    FAILED --> ROLLED_BACK: revision budget remains
+    ROLLED_BACK --> PENDING: re-planned at a new revision
+
+    PASSED --> [*]
+    FAILED --> [*]: budget spent, run aborts
+```
+
+A rollback applies to the stage *and its entire transitive downstream closure*, so rejecting a design
+invalidates the code, tests, documentation and release decision in one move.
+
+## Control flow
+
+`advance()` is a reconciliation loop, not a call chain. Each tick reads persisted state and takes
+whatever action that state implies.
+
+```mermaid
+flowchart TD
+    T["tick"] --> TERM{"run already<br/>terminal?"}
+    TERM -->|yes| RET["return"]
+    TERM -->|no| CLR{"a blocked stage<br/>has all answers?"}
+    CLR -->|yes| RESUME["re-queue it at the same revision"] --> T
+    CLR -->|no| APV{"an approval<br/>decided?"}
+    APV -->|granted| PASS["re-evaluate exit gate, mark PASSED"] --> T
+    APV -->|rejected| RB["roll back, re-plan"] --> T
+    APV -->|no| STALE{"a passed stage's<br/>inputs changed?"}
+    STALE -->|yes| RB
+    STALE -->|no| READY{"any stage PENDING<br/>with dependencies met?"}
+    READY -->|no| SETTLE["settle: PASSED / BLOCKED / FAILED / ABORTED"]
+    READY -->|yes| DISP["dispatch them, in parallel if independent"] --> T
+
+    classDef decision fill:#fff3cd,stroke:#b8860b,color:#5c4400
+    classDef action fill:#e8f0fe,stroke:#3c6ea5,color:#14304d
+    class TERM,CLR,APV,STALE,READY decision
+    class RESUME,PASS,RB,DISP,SETTLE,RET action
+```
+
+Because every tick is driven by persisted state rather than by where control happens to be, a run can
+be resumed after a restart, advanced after an out-of-band change, or pushed *backwards* by a rollback
+and still converge. `MAX_TICKS` bounds the loop; the revision budget bounds re-planning.
+
+## Components
+
+```mermaid
+flowchart LR
+    subgraph IF["Operator surface"]
+        API["api<br/><i>RunController, ConfigController</i>"]
+    end
+    subgraph ENGINE["Orchestration"]
+        CORE["core<br/><i>OrchestrationEngine, DagDefinition</i>"]
+        GATE["gate<br/><i>entry/exit gates, PolicyEngine</i>"]
+        RETRY["retry + replan<br/><i>RollbackManager, ReplanService</i>"]
+    end
+    subgraph HUMAN["Human in the loop"]
+        APPR["approval"]
+        CLARIF["clarification"]
+    end
+    subgraph WORK["Doing the work"]
+        AGENT["agent<br/><i>PromptedAgent, AgentCatalog</i>"]
+        PROMPT["prompt + skill<br/><i>markdown libraries</i>"]
+        LLM["llm<br/><i>Claude, Fallback, Template</i>"]
+    end
+    subgraph OUT["Output and evidence"]
+        WS["workspace<br/><i>ProposedChangeParser, ChangeApplier</i>"]
+        VERIFY["verify<br/><i>BuildVerifier</i>"]
+        CP["checkpoint + report"]
+        AUDIT["audit + metrics"]
+    end
+
+    API --> CORE
+    CORE --> GATE
+    CORE --> RETRY
+    CORE --> APPR
+    CORE --> CLARIF
+    CORE --> AGENT
+    CORE --> VERIFY
+    CORE --> WS
+    CORE --> CP
+    CORE --> AUDIT
+    AGENT --> PROMPT
+    AGENT --> LLM
+    CP --> AUDIT
+    VERIFY --> WS
+
+    classDef box fill:#e8f0fe,stroke:#3c6ea5,color:#14304d
+    class API,CORE,GATE,RETRY,APPR,CLARIF,AGENT,PROMPT,LLM,WS,VERIFY,CP,AUDIT box
+```
+
+Agent invocation is the only slow, parallel part and happens off the scheduling thread, returning a
+pure value. All persistence and auditing happens back on the calling thread, so no JPA state is ever
+shared across threads.
 
 ## Execution model
 
