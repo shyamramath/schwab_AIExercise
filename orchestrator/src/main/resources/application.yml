@@ -79,11 +79,16 @@ orchestrator:
   # Runs against a throwaway copy of the repository, never the working tree. A failure becomes a
   # retry reason, so the agent gets the build errors and another attempt.
   verify-build: true
-  verify-command: ["mvn", "-q", "-B", "test"]
+  # Scoped to the target module with -pl. Without it the sandbox build runs the whole reactor,
+  # including the orchestrator's own test suite: minutes per attempt, and a flake in the
+  # orchestrator's tests would fail verification of generated target code, which is nonsense.
+  verify-command: ["mvn", "-q", "-B", "-pl", "urlshortener", "test"]
   # The implementation stage is compiled only - it has produced no tests yet, so a full `test` run
   # there costs minutes to assert nothing. The test stage runs the command above for real.
-  verify-command-implementation: ["mvn", "-q", "-B", "test-compile"]
-  verify-timeout-seconds: 300
+  verify-command-implementation: ["mvn", "-q", "-B", "-pl", "urlshortener", "test-compile"]
+  # Generous enough that a slow build reports real failures rather than a timeout, which tells an
+  # agent nothing it can act on and burns a retry for no information.
+  verify-timeout-seconds: 900
   verify-output-lines: 60
 
   # --- checkpoints: the portable, reviewable record of a run -----------------------------

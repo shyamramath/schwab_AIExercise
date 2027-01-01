@@ -2,6 +2,10 @@
 
 ## Stack
 - JUnit 5, Mockito for unit tests, AssertJ for assertions, MockMvc for the web layer.
+- A test class using `@Mock` or `@InjectMocks` **must** be annotated
+  `@ExtendWith(MockitoExtension.class)`. Without it the mocks are never initialised, the class under
+  test is constructed with null collaborators, and every test fails with a `NullPointerException`
+  that looks like a bug in the production code rather than in the test.
 - Unit tests for service logic with collaborators mocked. Integration tests (`@SpringBootTest`)
   for anything crossing the HTTP boundary or the persistence layer.
 - Test classes are package-private, as are test methods. No `public` modifiers.

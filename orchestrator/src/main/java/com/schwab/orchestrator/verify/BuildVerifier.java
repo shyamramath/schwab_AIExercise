@@ -15,7 +15,6 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -180,20 +179,37 @@ public class BuildVerifier {
         });
     }
 
+    /**
+     * Deletes the sandbox depth-first. A {@code Files.walk} snapshot taken before the build cannot
+     * see what the build then created - target directories, surefire reports - so deleting from
+     * that list leaves non-empty directories behind and leaks a full repository copy per attempt.
+     * Visiting directories after their contents is the only ordering that holds.
+     */
     private void deleteQuietly(Path directory) {
         if (directory == null || !Files.exists(directory)) {
             return;
         }
-        try (Stream<Path> paths = Files.walk(directory)) {
-            List<Path> deepestFirst = new ArrayList<>(paths.toList());
-            deepestFirst.sort((a, b) -> b.getNameCount() - a.getNameCount());
-            for (Path path : deepestFirst) {
-                Files.deleteIfExists(path);
-            }
-        } catch (IOException e) {
-            log.warn("Could not clean up verification sandbox {}: {}", directory, e.getMessage());
-        } catch (UncheckedIOException e) {
-            log.warn("Could not clean up verification sandbox {}", directory);
+        try {
+            Files.walkFileTree(directory, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    Files.deleteIfExists(file);
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException failure) {
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult postVisitDirectory(Path dir, IOException failure) throws IOException {
+                    Files.deleteIfExists(dir);
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (IOException | UncheckedIOException e) {
+            log.warn("Could not fully clean up verification sandbox {}: {}", directory, e.getMessage());
         }
     }
 }
