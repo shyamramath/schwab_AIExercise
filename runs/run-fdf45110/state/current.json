@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "CONSTRUCTION",
   "phaseIntent" : "The change is implemented, tested, and documented",
-  "capturedAt" : "2027-01-01T21:34:52.614612Z",
+  "capturedAt" : "2027-01-01T21:34:56.770970Z",
   "runCreatedAt" : "2027-01-01T21:33:53.392478Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -35,38 +35,38 @@
   }, {
     "stage" : "IMPLEMENTATION",
     "phase" : "CONSTRUCTION",
-    "status" : "BLOCKED_ON_APPROVAL",
+    "status" : "PASSED",
     "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
     "outputHash" : "6b262642af6bc75048578e3a5594ce256964a808a5e42e599eb786c5a38415b7",
     "inputHashSnapshot" : "66b98abfdf1dcef1457582cb0c1ba4cb8ccaa68147708f6ce9cf48a2c4aea373",
     "startedAt" : "2027-01-01T21:34:50.553584Z",
-    "completedAt" : null,
+    "completedAt" : "2027-01-01T21:34:52.688849Z",
     "producedFiles" : [ "urlshortener/src/main/java/com/schwab/urlshortener/dto/LinkStatusResponse.java" ]
   }, {
     "stage" : "TEST",
     "phase" : "CONSTRUCTION",
-    "status" : "PENDING",
-    "attemptCount" : 0,
+    "status" : "PASSED",
+    "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
-    "outputHash" : null,
-    "inputHashSnapshot" : null,
-    "startedAt" : null,
-    "completedAt" : null,
-    "producedFiles" : [ ]
+    "outputHash" : "0f6cf07d17cf97cb849452203dc3f8e53aced03a5a2bc45a7ca7a951dd83833d",
+    "inputHashSnapshot" : "8e9f2b20aeda2eb5e88b5e37cd72ea1c91bd610a0ec19091f7d25dd89cff36f7",
+    "startedAt" : "2027-01-01T21:34:52.705076Z",
+    "completedAt" : "2027-01-01T21:34:56.764748Z",
+    "producedFiles" : [ "urlshortener/src/test/java/com/schwab/urlshortener/dto/LinkStatusResponseTest.java" ]
   }, {
     "stage" : "DOCUMENTATION",
     "phase" : "CONSTRUCTION",
-    "status" : "PENDING",
-    "attemptCount" : 0,
+    "status" : "PASSED",
+    "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
-    "outputHash" : null,
-    "inputHashSnapshot" : null,
-    "startedAt" : null,
-    "completedAt" : null,
+    "outputHash" : "44ae17742ac984c6b345201547fc6a54f7dc488848077e2833e6d405006451e2",
+    "inputHashSnapshot" : "8e9f2b20aeda2eb5e88b5e37cd72ea1c91bd610a0ec19091f7d25dd89cff36f7",
+    "startedAt" : "2027-01-01T21:34:52.706872Z",
+    "completedAt" : "2027-01-01T21:34:56.767051Z",
     "producedFiles" : [ ]
   }, {
     "stage" : "RELEASE_READINESS",
@@ -121,12 +121,12 @@
   }, {
     "stage" : "IMPLEMENTATION",
     "stageRevision" : 0,
-    "decision" : "PENDING",
-    "approver" : null,
-    "comment" : null,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Approved.",
     "approvedOutputHash" : "6b262642af6bc75048578e3a5594ce256964a808a5e42e599eb786c5a38415b7",
     "requestedAt" : "2027-01-01T21:34:52.609268Z",
-    "decidedAt" : null
+    "decidedAt" : "2027-01-01T21:34:52.679282Z"
   } ],
   "auditTrail" : [ {
     "id" : 113,
@@ -260,6 +260,55 @@
     "stage" : "IMPLEMENTATION",
     "eventType" : "APPROVAL_REQUESTED",
     "message" : "Human approval requested: Code change pending human approval before merge",
+    "causedByEventId" : null
+  }, {
+    "id" : 132,
+    "timestamp" : "2027-01-01T21:34:52.679381Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Approved.",
+    "causedByEventId" : null
+  }, {
+    "id" : 133,
+    "timestamp" : "2027-01-01T21:34:52.690285Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
+    "causedByEventId" : null
+  }, {
+    "id" : 134,
+    "timestamp" : "2027-01-01T21:34:52.705916Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 135,
+    "timestamp" : "2027-01-01T21:34:52.707318Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 136,
+    "timestamp" : "2027-01-01T21:34:56.763096Z",
+    "stage" : "TEST",
+    "eventType" : "BUILD_VERIFIED",
+    "message" : "the proposed change compiles and its tests pass",
+    "causedByEventId" : null
+  }, {
+    "id" : 137,
+    "timestamp" : "2027-01-01T21:34:56.765839Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (template-deterministic, attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 138,
+    "timestamp" : "2027-01-01T21:34:56.767800Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (template-deterministic, attempt 1)",
     "causedByEventId" : null
   } ]
 }
