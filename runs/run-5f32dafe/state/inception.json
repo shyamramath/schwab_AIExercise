@@ -1,0 +1,124 @@
+{
+  "runId" : "run-5f32dafe",
+  "scenarioTag" : "brownfield",
+  "featureRequest" : "Let a caller supply their own short alias instead of a generated code, rejecting the request if that alias is already taken. Also make link creation safe to retry: an Idempotency-Key header on a repeat request must return the originally created link rather than creating a second one.",
+  "status" : "BLOCKED_ON_CLARIFICATION",
+  "phase" : "INCEPTION",
+  "phaseIntent" : "Intent is clarified and a design is agreed",
+  "capturedAt" : "2027-01-01T15:55:40.447156Z",
+  "runCreatedAt" : "2027-01-01T15:54:56.873046Z",
+  "runCompletedAt" : null,
+  "stages" : [ {
+    "stage" : "REQUIREMENTS",
+    "phase" : "INCEPTION",
+    "status" : "BLOCKED_ON_CLARIFICATION",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 1,
+    "outputHash" : "07d41aef8982b65d802ee9180c2eec1e7ee9024bcb70bd2b2c908705dd15c6f2",
+    "inputHashSnapshot" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "startedAt" : "2027-01-01T15:54:56.900847Z",
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "ARCHITECTURE",
+    "phase" : "INCEPTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "TEST",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "DOCUMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "RELEASE_READINESS",
+    "phase" : "VALIDATION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  } ],
+  "clarifications" : [ {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict?",
+    "whyItMatters" : "This determines whether the idempotency store must also persist the original request payload for comparison, what exception/status code (e.g. 409 vs 200) the replay-with-different-body case produces, and therefore the shape of the idempotency table and the controller/advice contract.",
+    "answer" : null,
+    "answeredBy" : null,
+    "raisedAt" : "2027-01-01T15:55:40.429928Z",
+    "answeredAt" : null
+  } ],
+  "approvals" : [ ],
+  "auditTrail" : [ {
+    "id" : 27,
+    "timestamp" : "2027-01-01T15:54:56.888319Z",
+    "stage" : null,
+    "eventType" : "RUN_STARTED",
+    "message" : "Run started for scenario 'brownfield'",
+    "causedByEventId" : null
+  }, {
+    "id" : 28,
+    "timestamp" : "2027-01-01T15:54:56.889073Z",
+    "stage" : null,
+    "eventType" : "LLM_MODE_SELECTED",
+    "message" : "Agents are backed by: claude-live(claude-sonnet-5)",
+    "causedByEventId" : null
+  }, {
+    "id" : 29,
+    "timestamp" : "2027-01-01T15:54:56.904969Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 30,
+    "timestamp" : "2027-01-01T15:55:40.431213Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict?",
+    "causedByEventId" : null
+  } ]
+}
