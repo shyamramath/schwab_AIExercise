@@ -5,19 +5,19 @@
   "status" : "BLOCKED_ON_CLARIFICATION",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T15:55:40.447156Z",
+  "capturedAt" : "2027-01-01T16:03:03.420876Z",
   "runCreatedAt" : "2027-01-01T15:54:56.873046Z",
   "runCompletedAt" : null,
   "stages" : [ {
     "stage" : "REQUIREMENTS",
     "phase" : "INCEPTION",
     "status" : "BLOCKED_ON_CLARIFICATION",
-    "attemptCount" : 1,
+    "attemptCount" : 2,
     "revision" : 0,
-    "clarificationRounds" : 1,
-    "outputHash" : "07d41aef8982b65d802ee9180c2eec1e7ee9024bcb70bd2b2c908705dd15c6f2",
+    "clarificationRounds" : 2,
+    "outputHash" : "f882a080626bade75b2cf526ce9c2eb1fdc4ea6818e859daf4dc34eb4acbb9f0",
     "inputHashSnapshot" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "startedAt" : "2027-01-01T15:54:56.900847Z",
+    "startedAt" : "2027-01-01T16:01:19.566573Z",
     "completedAt" : null,
     "producedFiles" : [ ]
   }, {
@@ -86,9 +86,18 @@
     "stageRevision" : 0,
     "question" : "If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict?",
     "whyItMatters" : "This determines whether the idempotency store must also persist the original request payload for comparison, what exception/status code (e.g. 409 vs 200) the replay-with-different-body case produces, and therefore the shape of the idempotency table and the controller/advice contract.",
+    "answer" : "Reject it. A replayed Idempotency-Key whose request body differs from the original must return 409 Conflict, not the original link. Reusing a key with a different payload is a client bug - almost always a retry loop that mutated its request - and silently returning the first link hides it, leaving the caller believing it created something it did not. So: store a SHA-256 fingerprint of the normalised request body alongside the key, compare on replay, return the original link on a match and 409 on a mismatch.\n\nTwo further requirements, raised by the reviewer rather than by you, which you must also satisfy:\n\n(1) IDEMPOTENCY KEY EXPIRY. Keys must not be retained indefinitely - an unbounded idempotency table grows forever and is a latent operational problem. Keys expire 24 hours after first use (the prevailing convention, Stripe included). A key replayed after expiry is treated as a fresh request, not a conflict. Make the window a configuration key under app.shortener rather than a literal, and state the retention and cleanup implications explicitly in your Migration Notes - including whether expired rows are purged and by what mechanism, since nothing in this system currently runs scheduled work.\n\n(2) The expiry window applies to the idempotency key only. It is unrelated to short-link expiry, which is a separate capability in a later run - do not conflate the two or build link expiry here.",
+    "answeredBy" : "shyamramath",
+    "raisedAt" : "2027-01-01T15:55:40.429928Z",
+    "answeredAt" : "2027-01-01T16:01:19.549045Z"
+  }, {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)?",
+    "whyItMatters" : "This directly determines the validation annotation on the DTO field and therefore which requests are accepted (201) versus rejected (400) — it is observable API behavior, not an internal implementation detail, and must be settled before the validation logic and tests can be written.",
     "answer" : null,
     "answeredBy" : null,
-    "raisedAt" : "2027-01-01T15:55:40.429928Z",
+    "raisedAt" : "2027-01-01T16:03:03.401963Z",
     "answeredAt" : null
   } ],
   "approvals" : [ ],
@@ -119,6 +128,34 @@
     "stage" : "REQUIREMENTS",
     "eventType" : "CLARIFICATION_REQUESTED",
     "message" : "Awaiting answer: If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict?",
+    "causedByEventId" : null
+  }, {
+    "id" : 31,
+    "timestamp" : "2027-01-01T16:01:19.549344Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict? -> Reject it. A replayed Idempotency-Key whose request body differs from the original must return 409 Conflict, not the original link. Reusing a key with a different payload is a client bug - almost always a retry loop that mutated its request - and silently returning the first link hides it, leaving the caller believing it created something it did not. So: store a SHA-256 fingerprint of the normalised request body alongside the key, compare on replay, return the original link on a match and 409 on a mismatch.\n\nTwo further requirements, raised by the reviewer rather than by you, which you must also satisfy:\n\n(1) IDEMPOTENCY KEY EXPIRY. Keys must not be retained indefinitely - an unbounded idempotency table grows forever and is a latent operational problem. Keys expire 24 hours after first use (the prevailing convention, Stripe included). A key replayed after expiry is treated as a fresh request, not a conflict. Make the window a configuration key under app.shortener rather than a literal, and state the retention and cleanup implications explicitly in your Migration Notes - including whether expired rows are purged and by what mechanism, since nothing in this system currently runs scheduled work.\n\n(2) The expiry window applies to the idempotency key only. It is unrelated to short-link expiry, which is a separate capability in a later run - do not conflate the two or build link expiry here.",
+    "causedByEventId" : null
+  }, {
+    "id" : 32,
+    "timestamp" : "2027-01-01T16:01:19.556280Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Every question answered; re-running this stage with the answers in context (clarification round 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 33,
+    "timestamp" : "2027-01-01T16:01:19.567578Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 34,
+    "timestamp" : "2027-01-01T16:03:03.402658Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)?",
     "causedByEventId" : null
   } ]
 }
