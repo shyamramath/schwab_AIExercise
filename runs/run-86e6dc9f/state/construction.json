@@ -1,0 +1,182 @@
+{
+  "runId" : "run-86e6dc9f",
+  "scenarioTag" : "brownfield",
+  "featureRequest" : "Let a caller supply their own short alias instead of a generated code, rejecting the request if that alias is already taken. Also make link creation safe to retry: an Idempotency-Key header on a repeat request must return the originally created link rather than creating a second one. Settled decisions you do not need to ask about: a replayed key whose request body differs returns 409 Conflict, compared via a SHA-256 fingerprint of the normalised body; keys expire after a configurable window defaulting to 24 hours, enforced by a timestamp check at lookup with no scheduled purge; aliases match ^[A-Za-z0-9_-]{3,32}$ case-sensitively, and api, h2-console, actuator, error and favicon.ico are reserved and rejected with 409 from a configurable list.",
+  "status" : "BLOCKED_ON_APPROVAL",
+  "phase" : "CONSTRUCTION",
+  "phaseIntent" : "The change is implemented, tested, and documented",
+  "capturedAt" : "2027-01-01T18:11:55.237704Z",
+  "runCreatedAt" : "2027-01-01T18:01:15.859138Z",
+  "runCompletedAt" : null,
+  "stages" : [ {
+    "stage" : "REQUIREMENTS",
+    "phase" : "INCEPTION",
+    "status" : "PASSED",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : "d337f56b50fca977e9a5f1a5c770af0f01e883b0d294050a17ac83e6b4f519cd",
+    "inputHashSnapshot" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "startedAt" : "2027-01-01T18:01:15.888788Z",
+    "completedAt" : "2027-01-01T18:02:23.973113Z",
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "ARCHITECTURE",
+    "phase" : "INCEPTION",
+    "status" : "PASSED",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : "02f4728a839b66373dcabc8e7286e4104b5fc17c777f3178534c37e5ca447b18",
+    "inputHashSnapshot" : "f8a42f054ae9ece8e778056ea7f7c093cd1423c8eb91216331f377923150fbf3",
+    "startedAt" : "2027-01-01T18:02:23.989027Z",
+    "completedAt" : "2027-01-01T18:09:37.168259Z",
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "BLOCKED_ON_APPROVAL",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : "babfa33138406fd33998c992d38c964c2449dee7de9a3128091aaabc9b57aefd",
+    "inputHashSnapshot" : "acc708651f12dc0ef8a08508545ef3d3444712c7a81b4d5d1db258aba7346184",
+    "startedAt" : "2027-01-01T18:09:37.224596Z",
+    "completedAt" : null,
+    "producedFiles" : [ "urlshortener/src/main/java/com/schwab/urlshortener/config/ShortenerProperties.java", "urlshortener/src/main/java/com/schwab/urlshortener/model/IdempotencyKeyRecord.java", "urlshortener/src/main/java/com/schwab/urlshortener/repository/IdempotencyKeyRepository.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/ReservedAliasException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/AliasAlreadyInUseException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/IdempotencyKeyConflictException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/GlobalExceptionHandler.java", "urlshortener/src/main/java/com/schwab/urlshortener/dto/CreateShortLinkRequest.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/IdempotencyService.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/ShortLinkService.java", "urlshortener/src/main/java/com/schwab/urlshortener/controller/ShortLinkController.java" ]
+  }, {
+    "stage" : "TEST",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "DOCUMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "RELEASE_READINESS",
+    "phase" : "VALIDATION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  } ],
+  "clarifications" : [ ],
+  "approvals" : [ {
+    "stage" : "ARCHITECTURE",
+    "stageRevision" : 0,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Approved - matches the design signed off on the previous attempt, with expiry owned by a timestamp check at lookup and no scheduled purge. Extracting IdempotencyService rather than growing ShortLinkService is an improvement on the earlier revision.",
+    "approvedOutputHash" : "02f4728a839b66373dcabc8e7286e4104b5fc17c777f3178534c37e5ca447b18",
+    "requestedAt" : "2027-01-01T18:03:45.440092Z",
+    "decidedAt" : "2027-01-01T18:09:37.159004Z"
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "stageRevision" : 0,
+    "decision" : "PENDING",
+    "approver" : null,
+    "comment" : null,
+    "approvedOutputHash" : "babfa33138406fd33998c992d38c964c2449dee7de9a3128091aaabc9b57aefd",
+    "requestedAt" : "2027-01-01T18:11:55.228191Z",
+    "decidedAt" : null
+  } ],
+  "auditTrail" : [ {
+    "id" : 77,
+    "timestamp" : "2027-01-01T18:01:15.874364Z",
+    "stage" : null,
+    "eventType" : "RUN_STARTED",
+    "message" : "Run started for scenario 'brownfield'",
+    "causedByEventId" : null
+  }, {
+    "id" : 78,
+    "timestamp" : "2027-01-01T18:01:15.875291Z",
+    "stage" : null,
+    "eventType" : "LLM_MODE_SELECTED",
+    "message" : "Agents are backed by: claude-live(claude-sonnet-5)",
+    "causedByEventId" : null
+  }, {
+    "id" : 79,
+    "timestamp" : "2027-01-01T18:01:15.891704Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 80,
+    "timestamp" : "2027-01-01T18:02:23.977698Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 81,
+    "timestamp" : "2027-01-01T18:02:23.990601Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 82,
+    "timestamp" : "2027-01-01T18:03:45.441581Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 83,
+    "timestamp" : "2027-01-01T18:09:37.159389Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Approved - matches the design signed off on the previous attempt, with expiry owned by a timestamp check at lookup and no scheduled purge. Extracting IdempotencyService rather than growing ShortLinkService is an improvement on the earlier revision.",
+    "causedByEventId" : null
+  }, {
+    "id" : 84,
+    "timestamp" : "2027-01-01T18:09:37.169939Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
+    "causedByEventId" : null
+  }, {
+    "id" : 85,
+    "timestamp" : "2027-01-01T18:09:37.225369Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 86,
+    "timestamp" : "2027-01-01T18:11:55.223240Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "BUILD_VERIFIED",
+    "message" : "the proposed change compiles and its tests pass",
+    "causedByEventId" : null
+  }, {
+    "id" : 87,
+    "timestamp" : "2027-01-01T18:11:55.228524Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Code change pending human approval before merge",
+    "causedByEventId" : null
+  } ]
+}
