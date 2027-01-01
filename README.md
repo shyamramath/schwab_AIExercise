@@ -16,45 +16,82 @@ reference classes and methods that actually exist rather than invented ones.
 | [`orchestrator/`](orchestrator) | The orchestration engine, agents, gates, policy, approvals, audit, metrics, REST API |
 | [`urlshortener/`](urlshortener) | The target system the orchestrator plans changes against |
 
-**Start here:**
+## Deliverables
 
-| Document | What it covers |
+| Deliverable | Where |
 | --- | --- |
-| [docs/decisions.md](docs/decisions.md) | Every project decision, why it was made, and how to reverse it |
-| [docs/architecture.md](docs/architecture.md) | Execution model, gate semantics, failure handling |
-| [docs/greenfield-walkthrough.md](docs/greenfield-walkthrough.md) | Request → applied code, and how to re-target the engine |
+| **Working prototype**, runnable end-to-end | This repository — [setup below](#setup) |
+| **Architecture overview** — components, orchestration model, control flow | [`docs/architecture.md`](docs/architecture.md) |
+| **Key decisions** — what, why, what it cost, how to reverse it | [`docs/decisions.md`](docs/decisions.md) — 23 entries |
+| **Three scenarios** — greenfield, brownfield, ambiguous, each with decomposition, orchestration, validation | [`docs/scenarios.md`](docs/scenarios.md) |
+| **Setup instructions** | [below](#setup) |
+| **Testing approach, limitations, trade-offs** | [`docs/testing.md`](docs/testing.md) |
 
-Per-run decisions - the questions agents asked, the answers given, who approved what against which
-content hash - are committed per run to `runs/<runId>/state/<phase>.json`.
+Supporting material: [`docs/greenfield-walkthrough.md`](docs/greenfield-walkthrough.md) walks a
+request through to applied code and explains how to re-target the engine at another project;
+[`docs/status.md`](docs/status.md) is an honest account of what shipped, what did not, and why.
 
-## Quick start
+Every run is committed in full under `runs/<runId>/` — the stage artifacts, the phase snapshots, and
+a `report.md` rendering the whole run. Including the runs that failed.
 
-Requires Java 21+ and Maven.
+## Setup
 
-```bash
-# build and run every test in both modules
-mvn test
-
-# start the orchestrator (serves on :8081, runs from the repo root)
-mvn -pl orchestrator spring-boot:run
-
-# in a second terminal: drive all three demo scenarios end to end
-./scripts/demo.sh
-```
-
-No API key is needed. Without one, agents are backed by a deterministic template client, so the
-entire pipeline - gates, approvals, retries, rollback, metrics - runs and is observable offline.
-To use the real model instead:
+**Requires** Java 21+ and Maven 3.9+. Nothing else — no database to provision, no API key to start.
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
+git clone https://github.com/shyamramath/schwab_AIExercise.git
+cd schwab_AIExercise
+mvn test                                  # 153 tests across both modules
+```
+
+### Run the orchestrator
+
+```bash
+mvn -pl orchestrator spring-boot:run      # serves on :8081
+```
+
+It starts with **no API key**: agents fall back to a deterministic template client, so every part of
+the pipeline — gates, clarification, approvals, retries, rollback, verification, checkpoints — is
+exercisable offline. Only the *content* the agents produce is templated.
+
+### Verify it end to end
+
+```bash
+./scripts/validate.sh                     # 57 assertions, ~5 minutes, no API key
+```
+
+Builds, boots the service, drives four runs, applies generated code to the real `urlshortener`
+module, compiles it, runs its tests, then reverts. Exits non-zero on any failure.
+
+For a narrated walk through the three scenarios without assertions, use `./scripts/demo.sh` instead.
+
+### Use a real model
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-api03-...
 mvn -pl orchestrator spring-boot:run
 ```
 
-A failed API call degrades that single stage to deterministic output rather than failing the
-run, and the audit trail records which path produced each stage's content.
+An **Anthropic API key** from console.anthropic.com, against an organisation with credit. A Claude
+subscription does not include API access, and a `sk-ant-usr-` user token is not the same thing.
+Never put a key in `application.yml` — it is committed; the environment variable is read instead.
 
-The `urlshortener` service runs independently on `:8080` via `mvn -pl urlshortener spring-boot:run`.
+Defaults to `claude-sonnet-5`. Override with `orchestrator.llm.model`, and point at a gateway with
+`orchestrator.llm.api-url` if you have one.
+
+### Run the generated application
+
+```bash
+mvn -pl urlshortener spring-boot:run      # :8080, or --server.port=8099 if that is taken
+
+curl -X POST localhost:8080/api/v1/links -H 'Content-Type: application/json' \
+  -d '{"longUrl":"https://www.anthropic.com/engineering"}'
+curl -i localhost:8080/<code>             # 302 to the long URL
+```
+
+The `urlshortener` module is itself **output of this orchestrator** — 13 main sources and 7 test
+classes generated by `run-b2f55838`, none written by hand. Only its `pom.xml` and `application.yml`
+were seeded, because the applier cannot write build files or configuration.
 
 ## Walking through a run by hand
 
@@ -135,18 +172,14 @@ proposed code change, tests, docs, and the release decision.
 ## Tests
 
 ```bash
-mvn test
+mvn test                # 153 tests: 129 orchestrator, 24 generated urlshortener
+./scripts/validate.sh   # 57 end-to-end assertions
 ```
 
-57 tests. The orchestrator's cover the happy path, the parallel dispatch invariant, the audit
-trail's ordering and content, rejection → rollback → re-plan, re-plan budget exhaustion,
-in-stage retry after a gate rejection, a policy guardrail forcing review on a stage that
-normally needs none, LLM fallback, the gate and policy rule semantics, and the REST surface
-including its error responses, plus the brownfield context reader asserted against the real
-`urlshortener` module on disk.
+[`docs/testing.md`](docs/testing.md) covers what each layer does and does not prove — including the
+case where generated code scored 14/14 on structural standards while containing a transaction bug no
+automated gate could catch.
 
-`llm/ScriptedLlmClient` (test scope) makes the failure paths deterministic by scripting what a
-given agent role returns for its next N calls.
 
 ## Configuration
 
