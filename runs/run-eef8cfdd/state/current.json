@@ -5,7 +5,7 @@
   "status" : "PASSED",
   "phase" : "VALIDATION",
   "phaseIntent" : "The accumulated evidence is judged fit to release",
-  "capturedAt" : "2027-01-01T23:32:32.630401Z",
+  "capturedAt" : "2027-01-01T23:33:45.686620Z",
   "runCreatedAt" : "2027-01-01T22:36:32.641937Z",
   "runCompletedAt" : "2027-01-01T23:32:32.625363Z",
   "stages" : [ {
@@ -428,6 +428,13 @@
     "stage" : null,
     "eventType" : "RUN_COMPLETED",
     "message" : "All stages passed; release readiness returned GO",
+    "causedByEventId" : null
+  }, {
+    "id" : 44,
+    "timestamp" : "2027-01-01T23:33:45.681434Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "CHANGE_APPLIED",
+    "message" : "Applied 14 file(s) to the repository",
     "causedByEventId" : null
   } ]
 }
