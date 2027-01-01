@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T04:45:11.350836Z",
+  "capturedAt" : "2027-01-01T04:50:47.391403Z",
   "runCreatedAt" : "2027-01-01T04:43:59.106973Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -23,14 +23,14 @@
   }, {
     "stage" : "ARCHITECTURE",
     "phase" : "INCEPTION",
-    "status" : "BLOCKED_ON_APPROVAL",
+    "status" : "PASSED",
     "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
     "outputHash" : "3fd4bfeb23f7401851e4dce0c9f8f40dd4089e0750875669b1170fe51234c52f",
     "inputHashSnapshot" : "c08c03d0ef2decdfab689f2c1f84c4e0357c25c3b0eb16247f15ed831241ceb9",
     "startedAt" : "2027-01-01T04:44:36.801306Z",
-    "completedAt" : null,
+    "completedAt" : "2027-01-01T04:50:47.380419Z",
     "producedFiles" : [ ]
   }, {
     "stage" : "IMPLEMENTATION",
@@ -85,12 +85,12 @@
   "approvals" : [ {
     "stage" : "ARCHITECTURE",
     "stageRevision" : 0,
-    "decision" : "PENDING",
-    "approver" : null,
-    "comment" : null,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Design approved. Layering, standards and error handling are correct. The non-atomic existsByCode-then-save is accepted: the common collision is handled by the generation retry, a genuine concurrent race surfaces as a 500, and the Risks section declares it rather than promising safety it cannot deliver.",
     "approvedOutputHash" : "3fd4bfeb23f7401851e4dce0c9f8f40dd4089e0750875669b1170fe51234c52f",
     "requestedAt" : "2027-01-01T04:45:11.333769Z",
-    "decidedAt" : null
+    "decidedAt" : "2027-01-01T04:50:47.354473Z"
   } ],
   "auditTrail" : [ {
     "id" : 1,
@@ -133,6 +133,20 @@
     "stage" : "ARCHITECTURE",
     "eventType" : "APPROVAL_REQUESTED",
     "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 7,
+    "timestamp" : "2027-01-01T04:50:47.357143Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Design approved. Layering, standards and error handling are correct. The non-atomic existsByCode-then-save is accepted: the common collision is handled by the generation retry, a genuine concurrent race surfaces as a 500, and the Risks section declares it rather than promising safety it cannot deliver.",
+    "causedByEventId" : null
+  }, {
+    "id" : 8,
+    "timestamp" : "2027-01-01T04:50:47.384035Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
     "causedByEventId" : null
   } ]
 }
