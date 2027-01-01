@@ -3,9 +3,11 @@ package com.schwab.orchestrator.workspace;
 import com.schwab.orchestrator.approval.ApprovalService;
 import com.schwab.orchestrator.audit.AuditEventType;
 import com.schwab.orchestrator.audit.AuditLogger;
+import com.schwab.orchestrator.checkpoint.CheckpointService;
 import com.schwab.orchestrator.config.OrchestratorProperties;
 import com.schwab.orchestrator.core.RunEntity;
 import com.schwab.orchestrator.core.RunStateService;
+import com.schwab.orchestrator.report.RunReportService;
 import com.schwab.orchestrator.core.RunStatus;
 import com.schwab.orchestrator.core.StageExecutionEntity;
 import com.schwab.orchestrator.core.StageExecutionRepository;
@@ -47,16 +49,21 @@ public class ChangeApplier {
     private final AuditLogger auditLogger;
     private final OrchestratorProperties properties;
     private final ArtifactWriter artifactWriter;
+    private final CheckpointService checkpointService;
+    private final RunReportService runReportService;
 
     public ChangeApplier(RunStateService runStateService, StageExecutionRepository stageExecutionRepository,
                           ApprovalService approvalService, AuditLogger auditLogger,
-                          OrchestratorProperties properties, ArtifactWriter artifactWriter) {
+                          OrchestratorProperties properties, ArtifactWriter artifactWriter,
+                          CheckpointService checkpointService, RunReportService runReportService) {
         this.runStateService = runStateService;
         this.stageExecutionRepository = stageExecutionRepository;
         this.approvalService = approvalService;
         this.auditLogger = auditLogger;
         this.properties = properties;
         this.artifactWriter = artifactWriter;
+        this.checkpointService = checkpointService;
+        this.runReportService = runReportService;
     }
 
     /** @return the repo-relative paths written, in the order they were applied */
@@ -97,6 +104,12 @@ public class ChangeApplier {
         auditLogger.log(runId, StageType.IMPLEMENTATION, AuditEventType.CHANGE_APPLIED,
                 "Applied " + written.size() + " file(s) to the repository",
                 String.join(", ", written), null);
+
+        // The run settled - and was checkpointed - before this call, so without capturing again the
+        // committed record never shows that the change reached the repository. That evidence would
+        // exist only in git history, which is exactly the self-contained claim checkpointing makes.
+        checkpointService.capture(runId, "change applied: " + written.size() + " file(s)");
+        runReportService.write(runId);
         return List.copyOf(written);
     }
 

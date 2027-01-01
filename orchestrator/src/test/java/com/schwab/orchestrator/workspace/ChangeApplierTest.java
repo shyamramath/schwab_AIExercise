@@ -36,7 +36,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:h2:mem:apply-test;DB_CLOSE_DELAY=-1",
-        "spring.main.allow-bean-definition-overriding=true"
+        "spring.main.allow-bean-definition-overriding=true",
+        "orchestrator.workspace-root=target/test-apply"
 })
 class ChangeApplierTest {
 
@@ -62,6 +63,9 @@ class ChangeApplierTest {
 
     @Autowired
     private ChangeApplier changeApplier;
+
+    @Autowired
+    private com.schwab.orchestrator.checkpoint.CheckpointService checkpointService;
 
     @Autowired
     private AuditEventRepository auditEventRepository;
@@ -109,6 +113,21 @@ class ChangeApplierTest {
 
         assertThat(written).anySatisfy(path -> assertThat(path).contains("src/main/java"));
         assertThat(written).anySatisfy(path -> assertThat(path).contains("src/test/java"));
+    }
+
+    @Test
+    void apply_recordsInTheCommittedStateThatTheChangeWasApplied() {
+        String runId = driveToPassed();
+
+        changeApplier.apply(runId);
+
+        // The run settled and was checkpointed before apply was called, so without a further capture
+        // the committed record would show a PASSED run and no evidence the code ever landed.
+        assertThat(checkpointService.readCommitted(runId))
+                .get()
+                .satisfies(snapshot -> assertThat(snapshot.auditTrail())
+                        .extracting(com.schwab.orchestrator.checkpoint.RunSnapshot.EventSnapshot::eventType)
+                        .contains("CHANGE_APPLIED"));
     }
 
     @Test
