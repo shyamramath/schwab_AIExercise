@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
  * blunt in scope:
  *
  * <ul>
- *   <li>it stages <em>only</em> the snapshot file it was handed, by explicit path - never
+ *   <li>it stages <em>only</em> the one run's own directory, by explicit path - never
  *       {@code git add -A}, so it cannot sweep up unrelated work in progress;</li>
  *   <li>it refuses to run mid-rebase or mid-merge, where a commit would corrupt the operation;</li>
  *   <li>it is off unless {@code orchestrator.checkpoint.commit} is enabled;</li>
@@ -54,19 +54,24 @@ public class GitCheckpointCommitter {
             return;
         }
 
-        Path relative = repoRoot.relativize(snapshotFile.toAbsolutePath().normalize());
+        // The run's whole directory, not just the snapshot: a committed hash whose content is not
+        // committed proves nothing to a reviewer. The stage artifacts are that content, and
+        // report.md is the readable account.
+        Path runDirectory = repoRoot.relativize(
+                snapshotFile.toAbsolutePath().normalize().getParent().getParent());
+        String pathspec = runDirectory.toString();
         try {
-            if (!run(repoRoot, List.of("git", "add", "--", relative.toString()))) {
+            if (!run(repoRoot, List.of("git", "add", "--", pathspec))) {
                 return;
             }
-            // Nothing staged means the snapshot is byte-identical to the last one; committing an
-            // empty change would just add noise to the history.
-            if (run(repoRoot, List.of("git", "diff", "--cached", "--quiet", "--", relative.toString()))) {
+            // Nothing staged means nothing changed since the last checkpoint; committing an empty
+            // change would just add noise to the history.
+            if (run(repoRoot, List.of("git", "diff", "--cached", "--quiet", "--", pathspec))) {
                 log.debug("Checkpoint for run {} is unchanged; nothing to commit", runId);
                 return;
             }
             String message = "Checkpoint %s/%s: %s".formatted(runId, phase.displayName(), reason);
-            if (run(repoRoot, List.of("git", "commit", "--no-verify", "-m", message, "--", relative.toString()))) {
+            if (run(repoRoot, List.of("git", "commit", "--no-verify", "-m", message, "--", pathspec))) {
                 log.info("Committed checkpoint for run {} at phase {}", runId, phase);
             }
         } catch (RuntimeException e) {
