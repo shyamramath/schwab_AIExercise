@@ -316,3 +316,57 @@ measuring the wrong thing.
 
 **Consequence.** A verification that reports "timeout" is a bug in the harness, not a verdict on the
 change. Worth watching for.
+
+---
+
+## 21. Reports are rendered from the committed snapshot, not the database
+
+**Context.** Checkpoints held everything that happened, but JSON is a record rather than an account.
+Worse, a run whose database rows were gone could not be reported at all - nothing could read the
+committed format back, which made "the committed snapshot is the portable record" aspirational.
+
+**Decision.** `RunReportService` renders a run phase by phase from its snapshot, falling back to the
+committed file when the run is no longer live. Written to `runs/<runId>/report.md` whenever a run
+settles, and served at `GET /api/runs/{id}/report`.
+
+**Consequence.** A run is accountable from the repository alone. Terminal transitions reached via
+`replanOrFail` are now checkpointed too - without that, an aborting run froze its committed record
+at whatever it was doing beforehand.
+
+---
+
+## 22. Verification must measure the change, not the harness
+
+**Context.** Three separate times, verification reported a failure that was not about the change.
+
+1. It ran `mvn test` across the whole reactor, so the orchestrator's own test suite ran on every
+   attempt. Four of six attempts in run-9a8c1d81 died as "did not finish within 300s".
+2. It ran `test-compile` on the implementation stage, compiling the previous run's tests against
+   signatures the approved design had deliberately changed. Any signature change failed no matter
+   how correct it was, because updating those tests is the TEST stage's job and that runs later.
+3. It gave the test agent compiler errors about test files it had never been shown. In
+   run-86e6dc9f it spent six attempts failing on the same three files and invented a test for a
+   class that does not exist.
+
+**Decision.** Scope to the target module (`-pl urlshortener`); compile main sources only on the
+implementation stage; inline every existing test into the TEST stage's prompt and require it to
+repair what the change broke.
+
+**Consequence.** Three runs were lost to these, all of them reported as "the build failed" - which is
+true and useless. A verification that cannot judge a change is not a verdict on it, and the same
+transient-versus-permanent distinction the LLM client already makes should apply here too. Not yet
+implemented: a non-diagnostic verification failure still consumes a retry.
+
+---
+
+## 23. The retry ceiling is higher than it should be
+
+**Context.** `maxRetries: 2` per attempt and `max-revisions: 2` per stage multiply: one stage can
+burn six full generations before aborting. Each is ~500 lines against an ~18KB prompt.
+
+**Decision.** Unchanged for now, and recorded as a known cost. It was sized when failures were
+assumed to be informative; with three harness bugs it instead meant six expensive ways to learn
+nothing.
+
+**Consequence.** Worth lowering once verification failures are reliably diagnostic, so a genuinely
+wrong change fails fast and cheap.
