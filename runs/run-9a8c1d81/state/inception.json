@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T00:20:16.221160Z",
+  "capturedAt" : "2027-01-01T00:22:46.020350Z",
   "runCreatedAt" : "2027-01-01T00:18:45.841775Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -23,14 +23,14 @@
   }, {
     "stage" : "ARCHITECTURE",
     "phase" : "INCEPTION",
-    "status" : "BLOCKED_ON_APPROVAL",
+    "status" : "PASSED",
     "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
     "outputHash" : "1a199962b7529f9c28d2ce253866ede22b969ff09405d9d0cf88dc8e460bb780",
     "inputHashSnapshot" : "dbfe74883d43efaf547df15c77253d9e40b8f5518b6297bb5b6adffab080b815",
     "startedAt" : "2027-01-01T00:19:34.832460Z",
-    "completedAt" : null,
+    "completedAt" : "2027-01-01T00:22:46.013172Z",
     "producedFiles" : [ ]
   }, {
     "stage" : "IMPLEMENTATION",
@@ -85,12 +85,12 @@
   "approvals" : [ {
     "stage" : "ARCHITECTURE",
     "stageRevision" : 0,
-    "decision" : "PENDING",
-    "approver" : null,
-    "comment" : null,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Design approved: layering and standards are correct, and the unique-index-plus-retry approach properly closes the check-then-act race. Naming divergence from the deleted module accepted - no existing contract to honour.",
     "approvedOutputHash" : "1a199962b7529f9c28d2ce253866ede22b969ff09405d9d0cf88dc8e460bb780",
     "requestedAt" : "2027-01-01T00:20:16.199814Z",
-    "decidedAt" : null
+    "decidedAt" : "2027-01-01T00:22:46.002112Z"
   } ],
   "auditTrail" : [ {
     "id" : 1,
@@ -133,6 +133,20 @@
     "stage" : "ARCHITECTURE",
     "eventType" : "APPROVAL_REQUESTED",
     "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 7,
+    "timestamp" : "2027-01-01T00:22:46.002474Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Design approved: layering and standards are correct, and the unique-index-plus-retry approach properly closes the check-then-act race. Naming divergence from the deleted module accepted - no existing contract to honour.",
+    "causedByEventId" : null
+  }, {
+    "id" : 8,
+    "timestamp" : "2027-01-01T00:22:46.015297Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
     "causedByEventId" : null
   } ]
 }
