@@ -11,16 +11,10 @@ target/
 # OS
 .DS_Store
 
-# Orchestrator runs: the produced artifacts are regenerated and not worth committing, but the
-# state snapshots under runs/<runId>/state are the auditable record of a run and are committed.
-# Each level has to be re-included explicitly - git cannot re-include a file whose parent
-# directory is excluded.
-runs/**
-!runs/
-!runs/.gitkeep
-!runs/*/
-!runs/*/state/
-!runs/*/state/**
+# Orchestrator runs are committed in full. The state snapshots record that a stage passed with
+# output hash X and that a human approved hash X - but a hash whose content is not committed proves
+# nothing to a reviewer. The stage artifacts are that content, and report.md is the readable
+# account of the run, so all three belong in the repository together.
 
 # Orchestrator persisted state (the portable record is the JSON under runs/)
 .orchestrator/
