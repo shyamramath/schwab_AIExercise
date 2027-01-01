@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | **BLOCKED_ON_CLARIFICATION** |
+| Status | **BLOCKED_ON_APPROVAL** |
 | Phase reached | Inception |
 | Scenario | `brownfield` |
 | Started | 2027-01-01T22:36:32.641937Z |
@@ -16,7 +16,7 @@
 
 | Phase | Intent | Stages | Outcome |
 | --- | --- | --- | --- |
-| **Inception** | Intent is clarified and a design is agreed | 1 | BLOCKED_ON_CLARIFICATION |
+| **Inception** | Intent is clarified and a design is agreed | 2 | BLOCKED_ON_APPROVAL |
 | **Construction** | The change is implemented, tested, and documented | 0 | not reached |
 | **Validation** | The accumulated evidence is judged fit to release | 0 | not reached |
 
@@ -24,11 +24,18 @@
 
 *Intent is clarified and a design is agreed*
 
-### REQUIREMENTS — BLOCKED_ON_CLARIFICATION
+### REQUIREMENTS — PASSED
 
-- Agent attempts: 2 (retried)
+- Agent attempts: 3 (retried)
 - Stopped to ask a human: 2 time(s)
-- Output hash: `88c8208b49bc3e13…`
+- Took: 1m 3s
+- Output hash: `e10ada9c74cbe417…`
+
+### ARCHITECTURE — BLOCKED_ON_APPROVAL
+
+- Agent attempts: 1
+- Output hash: `58c61b1ccd7f60ff…`
+- Sign-off: **PENDING** by null
 
 ## What a human decided
 
@@ -48,7 +55,21 @@ Do not add a header or body field marking the response as a replay either - same
 
 *Why it mattered:* This determines the shape of the idempotency store (whether it must persist failure status+body for every outcome, not just successes) and the observable retry semantics (a caller who retries after fixing nothing would either get the same error replayed forever, or get a fresh validation attempt each time). It changes both the data model and the API's observable behavior, so it isn't safe to default.
 
-*Unanswered.*
+**shyamramath answered:** Only successful creations are idempotency-protected. Do not cache failures.
+
+Write the idempotency key record ONLY on success, in the same transaction as the link insert. A failed attempt leaves no key record at all, so a later retry - whether the caller fixed the request or not - is validated from scratch.
+
+Reasoning, which matters more than the convention here: idempotency exists to prevent duplicate side effects. A failed creation has no side effect, so there is nothing to protect against. Every failure you listed - alias taken, alias reserved, invalid format - is deterministic for a given body, so re-validating produces the identical error anyway; caching it buys nothing. Meanwhile caching failures forces the store to persist a status and body for every outcome including every typo, growing the table with rows that protect nothing and expire in 24 hours regardless.
+
+Note this does differ from Stripe, which caches the response whatever its status. I am choosing the narrower rule deliberately: protect the side effect, not the response. Say so in your Risks and Trade-offs so a reader knows it was chosen rather than overlooked - a caller who retries a failed request with a corrected body and the same key will get a fresh attempt rather than a replayed error, which is the behaviour we want but is worth documenting.
+
+One consequence to get right: because no record is written on failure, a caller who fails and then retries successfully with the same key creates exactly one link and gets 201. That is correct.
+
+### Sign-offs
+
+| Stage | Revision | Decision | Approver | On content | Comment |
+| --- | --- | --- | --- | --- | --- |
+| ARCHITECTURE | 0 | **PENDING** | null | `58c61b1ccd7f…` |  |
 
 ## Timeline
 
@@ -64,4 +85,10 @@ Every state transition, in order. This is the audit trail, not a summary of it.
 | 6 | `STAGE_REPLANNED` | REQUIREMENTS | Every question answered; re-running this stage with the answers in context (clarification round 1) |
 | 7 | `STAGE_STARTED` | REQUIREMENTS | Entry gate passed; dispatching PromptedAgent (revision 0) |
 | 8 | `CLARIFICATION_REQUESTED` | REQUIREMENTS | Awaiting answer: When a creation attempt under a given Idempotency-Key fails (e.g., alias taken, alias reserved, invalid alias format), should that failure b… |
+| 9 | `CLARIFICATION_ANSWERED` | REQUIREMENTS | When a creation attempt under a given Idempotency-Key fails (e.g., alias taken, alias reserved, invalid alias format), should that failure be cached against … |
+| 10 | `STAGE_REPLANNED` | REQUIREMENTS | Every question answered; re-running this stage with the answers in context (clarification round 2) |
+| 11 | `STAGE_STARTED` | REQUIREMENTS | Entry gate passed; dispatching PromptedAgent (revision 0) |
+| 12 | `STAGE_COMPLETED` | REQUIREMENTS | Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1) |
+| 13 | `STAGE_STARTED` | ARCHITECTURE | Entry gate passed; dispatching PromptedAgent (revision 0) |
+| 14 | `APPROVAL_REQUESTED` | ARCHITECTURE | Human approval requested: Architecture sign-off pending human approval |
 
