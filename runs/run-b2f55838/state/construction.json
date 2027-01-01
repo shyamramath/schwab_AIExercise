@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "CONSTRUCTION",
   "phaseIntent" : "The change is implemented, tested, and documented",
-  "capturedAt" : "2027-01-01T04:53:37.447254Z",
+  "capturedAt" : "2027-01-01T04:58:51.193204Z",
   "runCreatedAt" : "2027-01-01T04:43:59.106973Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -35,38 +35,38 @@
   }, {
     "stage" : "IMPLEMENTATION",
     "phase" : "CONSTRUCTION",
-    "status" : "BLOCKED_ON_APPROVAL",
+    "status" : "PASSED",
     "attemptCount" : 2,
     "revision" : 0,
     "clarificationRounds" : 1,
     "outputHash" : "06b32f757ddcb8c4fa470babaaab027beedcf90de86afa9b96f4fad89a917b89",
     "inputHashSnapshot" : "cd9e5cd251d96ffc658114b7fd74b464772a94fe377e36341e414db6c1f3bc75",
     "startedAt" : "2027-01-01T04:52:48.810991Z",
-    "completedAt" : null,
+    "completedAt" : "2027-01-01T04:55:56.110039Z",
     "producedFiles" : [ "urlshortener/src/main/java/com/schwab/urlshortener/UrlShortenerApplication.java", "urlshortener/src/main/java/com/schwab/urlshortener/model/ShortLink.java", "urlshortener/src/main/java/com/schwab/urlshortener/repository/ShortLinkRepository.java", "urlshortener/src/main/java/com/schwab/urlshortener/config/ShortenerProperties.java", "urlshortener/src/main/java/com/schwab/urlshortener/dto/CreateShortLinkRequest.java", "urlshortener/src/main/java/com/schwab/urlshortener/dto/ShortLinkResponse.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/ShortLinkNotFoundException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/CodeGenerationException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/GlobalExceptionHandler.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/CodeGeneratorService.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/ShortLinkService.java", "urlshortener/src/main/java/com/schwab/urlshortener/controller/ShortLinkController.java", "urlshortener/src/main/java/com/schwab/urlshortener/controller/RedirectController.java" ]
   }, {
     "stage" : "TEST",
     "phase" : "CONSTRUCTION",
-    "status" : "PENDING",
-    "attemptCount" : 0,
+    "status" : "PASSED",
+    "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
-    "outputHash" : null,
-    "inputHashSnapshot" : null,
-    "startedAt" : null,
-    "completedAt" : null,
-    "producedFiles" : [ ]
+    "outputHash" : "e49bd31fb315907fadf7c1c7d369e786ac5909a26f7db711eafab54771a70477",
+    "inputHashSnapshot" : "469385d6a9a1e8b7042347ee4a2e50bacf45857d7ab0ba5544487641c0eedd2e",
+    "startedAt" : "2027-01-01T04:55:56.134173Z",
+    "completedAt" : "2027-01-01T04:58:51.183540Z",
+    "producedFiles" : [ "urlshortener/src/test/java/com/schwab/urlshortener/config/ShortenerPropertiesTest.java", "urlshortener/src/test/java/com/schwab/urlshortener/service/CodeGeneratorServiceTest.java", "urlshortener/src/test/java/com/schwab/urlshortener/service/ShortLinkServiceTest.java", "urlshortener/src/test/java/com/schwab/urlshortener/exception/GlobalExceptionHandlerTest.java", "urlshortener/src/test/java/com/schwab/urlshortener/repository/ShortLinkRepositoryTest.java", "urlshortener/src/test/java/com/schwab/urlshortener/controller/ShortLinkControllerIntegrationTest.java", "urlshortener/src/test/java/com/schwab/urlshortener/controller/RedirectControllerIntegrationTest.java" ]
   }, {
     "stage" : "DOCUMENTATION",
     "phase" : "CONSTRUCTION",
-    "status" : "PENDING",
-    "attemptCount" : 0,
+    "status" : "PASSED",
+    "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
-    "outputHash" : null,
-    "inputHashSnapshot" : null,
-    "startedAt" : null,
-    "completedAt" : null,
+    "outputHash" : "ed99c1c8e99246c1016c70a54314be4c5b2387d4917c9a1b30bcbe9b63cacdf6",
+    "inputHashSnapshot" : "469385d6a9a1e8b7042347ee4a2e50bacf45857d7ab0ba5544487641c0eedd2e",
+    "startedAt" : "2027-01-01T04:55:56.135509Z",
+    "completedAt" : "2027-01-01T04:58:51.187723Z",
     "producedFiles" : [ ]
   }, {
     "stage" : "RELEASE_READINESS",
@@ -103,12 +103,12 @@
   }, {
     "stage" : "IMPLEMENTATION",
     "stageRevision" : 0,
-    "decision" : "PENDING",
-    "approver" : null,
-    "comment" : null,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Approved. Collision retry sits in CodeGeneratorService and honours code-generation-max-attempts; the unique constraint is correctly described as the real guarantee rather than a pretend race handler. Noted for a later run: ShortLinkService builds the short URL from base-url and returns a response DTO, which puts a presentation concern in the service layer.",
     "approvedOutputHash" : "06b32f757ddcb8c4fa470babaaab027beedcf90de86afa9b96f4fad89a917b89",
     "requestedAt" : "2027-01-01T04:53:37.435581Z",
-    "decidedAt" : null
+    "decidedAt" : "2027-01-01T04:55:56.090204Z"
   } ],
   "auditTrail" : [ {
     "id" : 1,
@@ -214,6 +214,55 @@
     "stage" : "IMPLEMENTATION",
     "eventType" : "APPROVAL_REQUESTED",
     "message" : "Human approval requested: Code change pending human approval before merge",
+    "causedByEventId" : null
+  }, {
+    "id" : 16,
+    "timestamp" : "2027-01-01T04:55:56.090481Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Approved. Collision retry sits in CodeGeneratorService and honours code-generation-max-attempts; the unique constraint is correctly described as the real guarantee rather than a pretend race handler. Noted for a later run: ShortLinkService builds the short URL from base-url and returns a response DTO, which puts a presentation concern in the service layer.",
+    "causedByEventId" : null
+  }, {
+    "id" : 17,
+    "timestamp" : "2027-01-01T04:55:56.112422Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
+    "causedByEventId" : null
+  }, {
+    "id" : 18,
+    "timestamp" : "2027-01-01T04:55:56.134810Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 19,
+    "timestamp" : "2027-01-01T04:55:56.135960Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 20,
+    "timestamp" : "2027-01-01T04:58:51.178940Z",
+    "stage" : "TEST",
+    "eventType" : "BUILD_VERIFIED",
+    "message" : "the proposed change compiles and its tests pass",
+    "causedByEventId" : null
+  }, {
+    "id" : 21,
+    "timestamp" : "2027-01-01T04:58:51.185846Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 22,
+    "timestamp" : "2027-01-01T04:58:51.188834Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1)",
     "causedByEventId" : null
   } ]
 }
