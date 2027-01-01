@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T16:36:10.438074Z",
+  "capturedAt" : "2027-01-01T16:37:59.250186Z",
   "runCreatedAt" : "2027-01-01T15:54:56.873046Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -23,14 +23,14 @@
   }, {
     "stage" : "ARCHITECTURE",
     "phase" : "INCEPTION",
-    "status" : "BLOCKED_ON_APPROVAL",
+    "status" : "PASSED",
     "attemptCount" : 2,
     "revision" : 1,
     "clarificationRounds" : 0,
     "outputHash" : "535d4730b7c9b7c860402d1728a1d8d85a78a0cc101976d33831534ea7f1c829",
     "inputHashSnapshot" : "52520baeb13cc315a171154bc5d76c341eecea2b3155cafa68f599544bff498e",
     "startedAt" : "2027-01-01T16:34:27.090617Z",
-    "completedAt" : null,
+    "completedAt" : "2027-01-01T16:37:59.243699Z",
     "producedFiles" : [ ]
   }, {
     "stage" : "IMPLEMENTATION",
@@ -112,12 +112,12 @@
   }, {
     "stage" : "ARCHITECTURE",
     "stageRevision" : 1,
-    "decision" : "PENDING",
-    "approver" : null,
-    "comment" : null,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Approved at revision 1. Scheduler correctly removed with expiry owned by isExpired at lookup, TTL semantics intact, and the Migration Notes state plainly that rows accumulate and that a purge becomes necessary once persistence is durable. The null-separated fingerprint concatenation is a good unprompted catch - it rules out the ambiguity that plain concatenation would allow.",
     "approvedOutputHash" : "535d4730b7c9b7c860402d1728a1d8d85a78a0cc101976d33831534ea7f1c829",
     "requestedAt" : "2027-01-01T16:36:10.430716Z",
-    "decidedAt" : null
+    "decidedAt" : "2027-01-01T16:37:59.235288Z"
   } ],
   "auditTrail" : [ {
     "id" : 27,
@@ -307,6 +307,20 @@
     "stage" : "ARCHITECTURE",
     "eventType" : "APPROVAL_REQUESTED",
     "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 54,
+    "timestamp" : "2027-01-01T16:37:59.235779Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Approved at revision 1. Scheduler correctly removed with expiry owned by isExpired at lookup, TTL semantics intact, and the Migration Notes state plainly that rows accumulate and that a purge becomes necessary once persistence is durable. The null-separated fingerprint concatenation is a good unprompted catch - it rules out the ambiguity that plain concatenation would allow.",
+    "causedByEventId" : null
+  }, {
+    "id" : 55,
+    "timestamp" : "2027-01-01T16:37:59.245069Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
     "causedByEventId" : null
   } ]
 }
