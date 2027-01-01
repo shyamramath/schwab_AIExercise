@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T23:00:24.362149Z",
+  "capturedAt" : "2027-01-01T23:14:30.840775Z",
   "runCreatedAt" : "2027-01-01T22:36:32.641937Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -23,14 +23,14 @@
   }, {
     "stage" : "ARCHITECTURE",
     "phase" : "INCEPTION",
-    "status" : "BLOCKED_ON_APPROVAL",
+    "status" : "PASSED",
     "attemptCount" : 2,
     "revision" : 1,
     "clarificationRounds" : 0,
     "outputHash" : "7d541fedb13339126766a5d97506f1b007b12d603e598849769af9fe88aa405e",
     "inputHashSnapshot" : "6f5fa6e17c5f5d83ad7ec70848861ceb59379cd02a9441964d0c3291a2864e6f",
     "startedAt" : "2027-01-01T22:57:45.807386Z",
-    "completedAt" : null,
+    "completedAt" : "2027-01-01T23:14:30.833447Z",
     "producedFiles" : [ ]
   }, {
     "stage" : "IMPLEMENTATION",
@@ -112,12 +112,12 @@
   }, {
     "stage" : "ARCHITECTURE",
     "stageRevision" : 1,
-    "decision" : "PENDING",
-    "approver" : null,
-    "comment" : null,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Approved at revision 1. IdempotencyKey now stores keyValue, fingerprint, shortLinkId and createdAt only - no duplicated response, nothing to deserialize, and the row joins to what it caused. Creation and replay share toResponse so they cannot drift. Good catch on renewing an expired row in place rather than leaving it to collide with the unique constraint; I had not specified that.",
     "approvedOutputHash" : "7d541fedb13339126766a5d97506f1b007b12d603e598849769af9fe88aa405e",
     "requestedAt" : "2027-01-01T23:00:24.348925Z",
-    "decidedAt" : null
+    "decidedAt" : "2027-01-01T23:14:30.824736Z"
   } ],
   "auditTrail" : [ {
     "id" : 1,
@@ -307,6 +307,20 @@
     "stage" : "ARCHITECTURE",
     "eventType" : "APPROVAL_REQUESTED",
     "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 28,
+    "timestamp" : "2027-01-01T23:14:30.825162Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Approved at revision 1. IdempotencyKey now stores keyValue, fingerprint, shortLinkId and createdAt only - no duplicated response, nothing to deserialize, and the row joins to what it caused. Creation and replay share toResponse so they cannot drift. Good catch on renewing an expired row in place rather than leaving it to collide with the unique constraint; I had not specified that.",
+    "causedByEventId" : null
+  }, {
+    "id" : 29,
+    "timestamp" : "2027-01-01T23:14:30.835208Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
     "causedByEventId" : null
   } ]
 }

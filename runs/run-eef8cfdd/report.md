@@ -31,10 +31,10 @@
 - Took: 1m 3s
 - Output hash: `e10ada9c74cbe417…`
 
-### ARCHITECTURE — BLOCKED_ON_APPROVAL
+### ARCHITECTURE — BLOCKED_ON_APPROVAL (revision 1)
 
-- Agent attempts: 1
-- Output hash: `58c61b1ccd7f60ff…`
+- Agent attempts: 2 (retried)
+- Output hash: `7d541fedb1333912…`
 - Sign-off: **PENDING** by null
 
 ## What a human decided
@@ -69,7 +69,8 @@ One consequence to get right: because no record is written on failure, a caller 
 
 | Stage | Revision | Decision | Approver | On content | Comment |
 | --- | --- | --- | --- | --- | --- |
-| ARCHITECTURE | 0 | **PENDING** | null | `58c61b1ccd7f…` |  |
+| ARCHITECTURE | 0 | **REJECTED** | shyamramath | `58c61b1ccd7f…` | One change. Everything else is approved - the success-only rule, 201 on replay, the fingerprint, 409 handling, the alias spec and reserved list, and no scheduled purge.  Replace response_status and response_body on IdempotencyKey with short_link_id, a reference to the link the original request created. On a replay, load that link and render the response from it exactly as the creation path does.  Why: your own Risks section identifies the problem - the serialized body duplicates data already in short_link and couples the stored bytes to today DTO shape - then proposes to live with it because the 24h TTL bounds the blast radius. It does not need bounding, it needs removing. The response is a pure function of the link row plus app.shortener.base-url, so re-rendering reproduces it exactly, with no duplication and nothing to deserialize.  There is a second reason the blob is wrong. As designed, the record holds no reference to the link it created, so answering which link a given key produced means parsing JSON out of a text column. In a system whose point is an auditable record, a row that cannot be joined to what it caused is a modelling gap, not a storage optimisation.  Keep replay rendering in one place: have the creation path and the replay path call the same mapper, so the two can never drift.  Note the idempotent replay must still return 201 with an identical body - loading and re-rendering is an implementation detail, not a contract change. |
+| ARCHITECTURE | 1 | **PENDING** | null | `7d541fedb133…` |  |
 
 ## Timeline
 
@@ -91,4 +92,17 @@ Every state transition, in order. This is the audit trail, not a summary of it.
 | 12 | `STAGE_COMPLETED` | REQUIREMENTS | Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1) |
 | 13 | `STAGE_STARTED` | ARCHITECTURE | Entry gate passed; dispatching PromptedAgent (revision 0) |
 | 14 | `APPROVAL_REQUESTED` | ARCHITECTURE | Human approval requested: Architecture sign-off pending human approval |
+| 15 | `APPROVAL_REJECTED` | ARCHITECTURE | Rejected by shyamramath: One change. Everything else is approved - the success-only rule, 201 on replay, the fingerprint, 409 handling, the alias spec and re… |
+| 16 | `STAGE_ROLLED_BACK` | ARCHITECTURE | Rolled back: human reviewer rejected this output |
+| 17 | `STAGE_REPLANNED` | ARCHITECTURE | Re-queued for revision 1 after rollback |
+| 18 | `STAGE_ROLLED_BACK` | IMPLEMENTATION | Rolled back: human reviewer rejected this output |
+| 19 | `STAGE_REPLANNED` | IMPLEMENTATION | Re-queued for revision 1 after rollback |
+| 20 | `STAGE_ROLLED_BACK` | TEST | Rolled back: human reviewer rejected this output |
+| 21 | `STAGE_REPLANNED` | TEST | Re-queued for revision 1 after rollback |
+| 22 | `STAGE_ROLLED_BACK` | DOCUMENTATION | Rolled back: human reviewer rejected this output |
+| 23 | `STAGE_REPLANNED` | DOCUMENTATION | Re-queued for revision 1 after rollback |
+| 24 | `STAGE_ROLLED_BACK` | RELEASE_READINESS | Rolled back: human reviewer rejected this output |
+| 25 | `STAGE_REPLANNED` | RELEASE_READINESS | Re-queued for revision 1 after rollback |
+| 26 | `STAGE_STARTED` | ARCHITECTURE | Entry gate passed; dispatching PromptedAgent (revision 1) |
+| 27 | `APPROVAL_REQUESTED` | ARCHITECTURE | Human approval requested: Architecture sign-off pending human approval |
 
