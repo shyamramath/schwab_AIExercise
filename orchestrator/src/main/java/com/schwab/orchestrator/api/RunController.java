@@ -18,6 +18,7 @@ import com.schwab.orchestrator.core.StageType;
 import com.schwab.orchestrator.metrics.MetricsService;
 import com.schwab.orchestrator.metrics.PipelineMetricsView;
 import com.schwab.orchestrator.metrics.RunMetricsView;
+import com.schwab.orchestrator.report.RunReportService;
 import com.schwab.orchestrator.workspace.ChangeApplier;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -50,13 +51,14 @@ public class RunController {
     private final MetricsService metricsService;
     private final ChangeApplier changeApplier;
     private final CheckpointService checkpointService;
+    private final RunReportService runReportService;
 
     public RunController(OrchestrationEngine engine, RunRepository runRepository,
                           StageExecutionRepository stageExecutionRepository, RunStateService runStateService,
                           ApprovalService approvalService, ClarificationService clarificationService,
                           AuditEventRepository auditEventRepository,
                           MetricsService metricsService, ChangeApplier changeApplier,
-                          CheckpointService checkpointService) {
+                          CheckpointService checkpointService, RunReportService runReportService) {
         this.engine = engine;
         this.runRepository = runRepository;
         this.stageExecutionRepository = stageExecutionRepository;
@@ -67,6 +69,7 @@ public class RunController {
         this.metricsService = metricsService;
         this.changeApplier = changeApplier;
         this.checkpointService = checkpointService;
+        this.runReportService = runReportService;
     }
 
     @PostMapping
@@ -155,6 +158,16 @@ public class RunController {
         return auditEventRepository.findByRunIdOrderByTimestampAsc(runId).stream()
                 .map(AuditEventResponse::from)
                 .toList();
+    }
+
+    /**
+     * A readable account of the run, phase by phase. Deliberately does not pre-check that the run is
+     * in the database: the report falls back to the committed snapshot, so a run whose rows are long
+     * gone is still reportable from the repository alone.
+     */
+    @GetMapping(value = "/{runId}/report", produces = "text/markdown;charset=UTF-8")
+    public String report(@PathVariable String runId) {
+        return runReportService.render(runId);
     }
 
     @GetMapping("/{runId}/metrics")

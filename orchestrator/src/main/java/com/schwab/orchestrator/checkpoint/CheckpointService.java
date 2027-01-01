@@ -107,6 +107,24 @@ public class CheckpointService {
         return snapshot(runId, null);
     }
 
+    /**
+     * Reads a run's committed snapshot from disk. This is what makes the committed state actually
+     * portable: a run whose database rows are gone - a fresh machine, a wiped working directory,
+     * an audit months later - is still fully readable from the repository.
+     */
+    public Optional<RunSnapshot> readCommitted(String runId) {
+        Path file = snapshotPathFor(runId).resolve("current.json");
+        if (!Files.isRegularFile(file)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(objectMapper.readValue(Files.readString(file), RunSnapshot.class));
+        } catch (IOException e) {
+            log.warn("Could not read the committed snapshot for run {}: {}", runId, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     public RunSnapshot snapshot(String runId, Phase attributedPhase) {
         RunEntity run = runStateService.requireRun(runId);
         List<StageExecutionEntity> executions = stageExecutionRepository.findByRunId(runId);
