@@ -13,6 +13,12 @@ The complete contents of every file you add or change. For each file, emit exact
 <the complete file, including its package declaration and all imports>
 ```
 
+**Do not emit tests.** A separate TEST stage runs immediately after this one, is shown your code
+change, and is gated on producing real `@Test` methods; its output is then verified by a real test
+run against your implementation and its tests together. Your contribution here is production code
+that is straightforwardly testable - constructor-injected collaborators, seams that can be mocked -
+not the tests themselves. Acceptance criteria mentioning tests are satisfied by that stage.
+
 Rules that are enforced automatically, not suggestions:
 - Emit whole files, not fragments or diffs. What you write here is what gets compiled.
 - Every file must be under the source tree you were given; a path outside it is rejected.
