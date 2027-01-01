@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_CLARIFICATION",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T21:34:50.161760Z",
+  "capturedAt" : "2027-01-01T21:34:50.232367Z",
   "runCreatedAt" : "2027-01-01T21:33:53.392478Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -95,10 +95,10 @@
     "stageRevision" : 0,
     "question" : "What should a request for an expired link return - 404, or 410 Gone?",
     "whyItMatters" : "Determines whether this reuses the existing not-found exception or needs a new exception and",
-    "answer" : null,
-    "answeredBy" : null,
+    "answer" : "410 Gone. The link existed and no longer does - 404 would be indistinguishable from a code that was never issued.",
+    "answeredBy" : "shyamramath",
     "raisedAt" : "2027-01-01T21:33:53.436809Z",
-    "answeredAt" : null
+    "answeredAt" : "2027-01-01T21:34:50.223222Z"
   }, {
     "askedBy" : "REQUIREMENTS",
     "stageRevision" : 0,
@@ -158,6 +158,13 @@
     "stage" : "REQUIREMENTS",
     "eventType" : "CLARIFICATION_ANSWERED",
     "message" : "Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation? -> TTL measured from creation, with a configurable default. An absolute timestamp pushes clock-skew handling onto every caller.",
+    "causedByEventId" : null
+  }, {
+    "id" : 120,
+    "timestamp" : "2027-01-01T21:34:50.223291Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "What should a request for an expired link return - 404, or 410 Gone? -> 410 Gone. The link existed and no longer does - 404 would be indistinguishable from a code that was never issued.",
     "causedByEventId" : null
   } ]
 }
