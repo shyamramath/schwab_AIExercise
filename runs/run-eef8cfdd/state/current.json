@@ -3,9 +3,9 @@
   "scenarioTag" : "brownfield",
   "featureRequest" : "Let a caller supply their own short alias instead of a generated code, rejecting the request if that alias is already taken. Also make link creation safe to retry: an Idempotency-Key header on a repeat request must return the originally created link rather than creating a second one. Settled decisions you do not need to ask about: a replayed key whose request body differs returns 409 Conflict, compared via a SHA-256 fingerprint of the normalised body; keys expire after a configurable window defaulting to 24 hours, enforced by a timestamp comparison at lookup with no scheduled purge and no background cleanup; aliases match ^[A-Za-z0-9_-]{3,32}$ case-sensitively within the existing 32-character code column, and api, h2-console, actuator, error and favicon.ico are reserved and rejected with 409 from a configurable list.",
   "status" : "BLOCKED_ON_APPROVAL",
-  "phase" : "INCEPTION",
-  "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T23:14:30.840775Z",
+  "phase" : "CONSTRUCTION",
+  "phaseIntent" : "The change is implemented, tested, and documented",
+  "capturedAt" : "2027-01-01T23:17:01.460765Z",
   "runCreatedAt" : "2027-01-01T22:36:32.641937Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -35,15 +35,15 @@
   }, {
     "stage" : "IMPLEMENTATION",
     "phase" : "CONSTRUCTION",
-    "status" : "PENDING",
-    "attemptCount" : 0,
+    "status" : "BLOCKED_ON_APPROVAL",
+    "attemptCount" : 1,
     "revision" : 1,
     "clarificationRounds" : 0,
-    "outputHash" : null,
-    "inputHashSnapshot" : null,
-    "startedAt" : null,
+    "outputHash" : "a59d40be8a7209e619d3fb63d70ef7e0bf0805347639a303b9aef955de0310a0",
+    "inputHashSnapshot" : "720e1195be537b79ff5b3387a682e043afd077d522a60c6efc3bba2ef615d4a3",
+    "startedAt" : "2027-01-01T23:14:30.898835Z",
     "completedAt" : null,
-    "producedFiles" : [ ]
+    "producedFiles" : [ "urlshortener/src/main/java/com/schwab/urlshortener/config/ShortenerProperties.java", "urlshortener/src/main/java/com/schwab/urlshortener/dto/CreateShortLinkRequest.java", "urlshortener/src/main/java/com/schwab/urlshortener/model/IdempotencyKey.java", "urlshortener/src/main/java/com/schwab/urlshortener/repository/IdempotencyKeyRepository.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/IdempotencyService.java", "urlshortener/src/main/java/com/schwab/urlshortener/service/ShortLinkService.java", "urlshortener/src/main/java/com/schwab/urlshortener/controller/ShortLinkController.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/AliasAlreadyExistsException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/ReservedAliasException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/IdempotencyKeyConflictException.java", "urlshortener/src/main/java/com/schwab/urlshortener/exception/GlobalExceptionHandler.java" ]
   }, {
     "stage" : "TEST",
     "phase" : "CONSTRUCTION",
@@ -118,6 +118,15 @@
     "approvedOutputHash" : "7d541fedb13339126766a5d97506f1b007b12d603e598849769af9fe88aa405e",
     "requestedAt" : "2027-01-01T23:00:24.348925Z",
     "decidedAt" : "2027-01-01T23:14:30.824736Z"
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "stageRevision" : 1,
+    "decision" : "PENDING",
+    "approver" : null,
+    "comment" : null,
+    "approvedOutputHash" : "a59d40be8a7209e619d3fb63d70ef7e0bf0805347639a303b9aef955de0310a0",
+    "requestedAt" : "2027-01-01T23:17:01.453807Z",
+    "decidedAt" : null
   } ],
   "auditTrail" : [ {
     "id" : 1,
@@ -321,6 +330,27 @@
     "stage" : "ARCHITECTURE",
     "eventType" : "STAGE_COMPLETED",
     "message" : "Stage passed: approved by human reviewer",
+    "causedByEventId" : null
+  }, {
+    "id" : 30,
+    "timestamp" : "2027-01-01T23:14:30.899438Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 31,
+    "timestamp" : "2027-01-01T23:17:01.449660Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "BUILD_VERIFIED",
+    "message" : "the proposed change compiles and its tests pass",
+    "causedByEventId" : null
+  }, {
+    "id" : 32,
+    "timestamp" : "2027-01-01T23:17:01.454106Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Code change pending human approval before merge",
     "causedByEventId" : null
   } ]
 }
