@@ -39,7 +39,18 @@ orchestrator:
   # Empty while the target is built from scratch: there is nothing to inline yet. The source tree
   # listing is always included, so each run sees what earlier runs produced. Re-populate these as
   # the application grows and a design needs a specific file's full source.
-  focus-files: {}
+  # Populated now that run 1 has produced source. A later run's design stage is shown the full
+  # contents of the files it is most likely to change, not just the tree listing - which is what
+  # stops it inventing components or re-deriving signatures it could simply read.
+  focus-files:
+    brownfield:
+      - model/ShortLink.java
+      - repository/ShortLinkRepository.java
+      - service/ShortLinkService.java
+      - service/CodeGeneratorService.java
+      - dto/CreateShortLinkRequest.java
+      - controller/ShortLinkController.java
+      - exception/GlobalExceptionHandler.java
 
   # --- engineering standards injected into each stage's prompt, in order -----------------
   # Each name resolves to resources/skills/<name>.md (overridable via prompt-dir).

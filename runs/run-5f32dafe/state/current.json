@@ -1,0 +1,326 @@
+{
+  "runId" : "run-5f32dafe",
+  "scenarioTag" : "brownfield",
+  "featureRequest" : "Let a caller supply their own short alias instead of a generated code, rejecting the request if that alias is already taken. Also make link creation safe to retry: an Idempotency-Key header on a repeat request must return the originally created link rather than creating a second one.",
+  "status" : "BLOCKED_ON_APPROVAL",
+  "phase" : "INCEPTION",
+  "phaseIntent" : "Intent is clarified and a design is agreed",
+  "capturedAt" : "2027-01-01T16:37:59.250186Z",
+  "runCreatedAt" : "2027-01-01T15:54:56.873046Z",
+  "runCompletedAt" : null,
+  "stages" : [ {
+    "stage" : "REQUIREMENTS",
+    "phase" : "INCEPTION",
+    "status" : "PASSED",
+    "attemptCount" : 3,
+    "revision" : 0,
+    "clarificationRounds" : 2,
+    "outputHash" : "c648b8838102d583483fa4f531298ca71f5d4b6b961a9c55f9526fedaaf18df6",
+    "inputHashSnapshot" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "startedAt" : "2027-01-01T16:14:25.401165Z",
+    "completedAt" : "2027-01-01T16:16:02.419401Z",
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "ARCHITECTURE",
+    "phase" : "INCEPTION",
+    "status" : "PASSED",
+    "attemptCount" : 2,
+    "revision" : 1,
+    "clarificationRounds" : 0,
+    "outputHash" : "535d4730b7c9b7c860402d1728a1d8d85a78a0cc101976d33831534ea7f1c829",
+    "inputHashSnapshot" : "52520baeb13cc315a171154bc5d76c341eecea2b3155cafa68f599544bff498e",
+    "startedAt" : "2027-01-01T16:34:27.090617Z",
+    "completedAt" : "2027-01-01T16:37:59.243699Z",
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 1,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "TEST",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 1,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "DOCUMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 1,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "RELEASE_READINESS",
+    "phase" : "VALIDATION",
+    "status" : "PENDING",
+    "attemptCount" : 0,
+    "revision" : 1,
+    "clarificationRounds" : 0,
+    "outputHash" : null,
+    "inputHashSnapshot" : null,
+    "startedAt" : null,
+    "completedAt" : null,
+    "producedFiles" : [ ]
+  } ],
+  "clarifications" : [ {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict?",
+    "whyItMatters" : "This determines whether the idempotency store must also persist the original request payload for comparison, what exception/status code (e.g. 409 vs 200) the replay-with-different-body case produces, and therefore the shape of the idempotency table and the controller/advice contract.",
+    "answer" : "Reject it. A replayed Idempotency-Key whose request body differs from the original must return 409 Conflict, not the original link. Reusing a key with a different payload is a client bug - almost always a retry loop that mutated its request - and silently returning the first link hides it, leaving the caller believing it created something it did not. So: store a SHA-256 fingerprint of the normalised request body alongside the key, compare on replay, return the original link on a match and 409 on a mismatch.\n\nTwo further requirements, raised by the reviewer rather than by you, which you must also satisfy:\n\n(1) IDEMPOTENCY KEY EXPIRY. Keys must not be retained indefinitely - an unbounded idempotency table grows forever and is a latent operational problem. Keys expire 24 hours after first use (the prevailing convention, Stripe included). A key replayed after expiry is treated as a fresh request, not a conflict. Make the window a configuration key under app.shortener rather than a literal, and state the retention and cleanup implications explicitly in your Migration Notes - including whether expired rows are purged and by what mechanism, since nothing in this system currently runs scheduled work.\n\n(2) The expiry window applies to the idempotency key only. It is unrelated to short-link expiry, which is a separate capability in a later run - do not conflate the two or build link expiry here.",
+    "answeredBy" : "shyamramath",
+    "raisedAt" : "2027-01-01T15:55:40.429928Z",
+    "answeredAt" : "2027-01-01T16:01:19.549045Z"
+  }, {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)?",
+    "whyItMatters" : "This directly determines the validation annotation on the DTO field and therefore which requests are accepted (201) versus rejected (400) — it is observable API behavior, not an internal implementation detail, and must be settled before the validation logic and tests can be written.",
+    "answer" : "Alias spec, settled:\n\nCHARACTER SET: [A-Za-z0-9_-] only - ASCII letters, digits, hyphen, underscore. These are URL-safe unencoded, so a short link never needs percent-encoding. Reject anything else with 400.\n\nLENGTH: 3 to 32 characters inclusive. The upper bound is not arbitrary: ShortLink.code is already @Column(length = 32) from the previous run. Do not exceed it, and do not widen the column - 32 is ample for an alias.\n\nCASE: case-sensitive, matching the existing base62 generated codes. /MyLink and /mylink are different links. Say so in the documentation, because it will surprise some callers.\n\nRESERVED ALIASES: the redirect handler is GET /{code} mapped at the application root, so an alias that collides with a real route is accepted at creation and then never resolvable - Spring prefers the more specific mapping. Reject these as reserved, with 409 (the alias is unavailable, which is the same condition as taken, not a malformed request): api, h2-console, actuator, error, favicon.ico. Put the list in configuration under app.shortener rather than hardcoding it, since the set grows whenever a route is added.\n\nVALIDATION PLACEMENT: express the character set and length as Jakarta Validation annotations on the request record so a malformed alias is a 400 from the existing handler and never reaches the service. Reserved-alias and already-taken checks are service concerns and produce 409.",
+    "answeredBy" : "shyamramath",
+    "raisedAt" : "2027-01-01T16:03:03.401963Z",
+    "answeredAt" : "2027-01-01T16:14:25.377991Z"
+  } ],
+  "approvals" : [ {
+    "stage" : "ARCHITECTURE",
+    "stageRevision" : 0,
+    "decision" : "REJECTED",
+    "approver" : "shyamramath",
+    "comment" : "Drop the scheduled purge. Everything else in this design is approved - keep the IdempotencyKey entity, the SHA-256 fingerprint, 409 on mismatch, the alias spec, the reserved-alias config, and idempotencyKeyTtlHours as a configuration key.\n\nRemove: IdempotencyKeyCleanupTask, the @Scheduled method, and the @EnableScheduling addition to UrlShortenerApplication. Do not add the repository delete query that only the task would have used.\n\nReasoning, which you identified yourself: expiry correctness comes from the isExpired check at lookup, not from purge timing - the task only bounds table growth. The datasource is jdbc:h2:mem, wiped on every restart, so growth is already bounded by process lifetime. That makes a scheduler, the first scheduled work in the system, plus its tests, real complexity for a problem this deployment does not have.\n\nKeep the TTL semantics exactly as designed: a key replayed after idempotencyKeyTtlHours is treated as a fresh request, not a conflict.\n\nIn Migration Notes, state plainly that expired idempotency rows accumulate until restart, that this is acceptable only because persistence is in-memory, and that a purge mechanism becomes necessary the moment this points at a durable datastore. Someone switching the datasource needs to find that written down.",
+    "approvedOutputHash" : "21cdc36b248b2dc0d8f4ab403db95c0f623ea86912e17e860b67f2ea24bd37b2",
+    "requestedAt" : "2027-01-01T16:18:50.935708Z",
+    "decidedAt" : "2027-01-01T16:34:27.067423Z"
+  }, {
+    "stage" : "ARCHITECTURE",
+    "stageRevision" : 1,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Approved at revision 1. Scheduler correctly removed with expiry owned by isExpired at lookup, TTL semantics intact, and the Migration Notes state plainly that rows accumulate and that a purge becomes necessary once persistence is durable. The null-separated fingerprint concatenation is a good unprompted catch - it rules out the ambiguity that plain concatenation would allow.",
+    "approvedOutputHash" : "535d4730b7c9b7c860402d1728a1d8d85a78a0cc101976d33831534ea7f1c829",
+    "requestedAt" : "2027-01-01T16:36:10.430716Z",
+    "decidedAt" : "2027-01-01T16:37:59.235288Z"
+  } ],
+  "auditTrail" : [ {
+    "id" : 27,
+    "timestamp" : "2027-01-01T15:54:56.888319Z",
+    "stage" : null,
+    "eventType" : "RUN_STARTED",
+    "message" : "Run started for scenario 'brownfield'",
+    "causedByEventId" : null
+  }, {
+    "id" : 28,
+    "timestamp" : "2027-01-01T15:54:56.889073Z",
+    "stage" : null,
+    "eventType" : "LLM_MODE_SELECTED",
+    "message" : "Agents are backed by: claude-live(claude-sonnet-5)",
+    "causedByEventId" : null
+  }, {
+    "id" : 29,
+    "timestamp" : "2027-01-01T15:54:56.904969Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 30,
+    "timestamp" : "2027-01-01T15:55:40.431213Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict?",
+    "causedByEventId" : null
+  }, {
+    "id" : 31,
+    "timestamp" : "2027-01-01T16:01:19.549344Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "If the same `Idempotency-Key` is replayed with a request body that differs from the original (different target URL and/or alias), should the service silently return the original link, or reject the request as a conflict? -> Reject it. A replayed Idempotency-Key whose request body differs from the original must return 409 Conflict, not the original link. Reusing a key with a different payload is a client bug - almost always a retry loop that mutated its request - and silently returning the first link hides it, leaving the caller believing it created something it did not. So: store a SHA-256 fingerprint of the normalised request body alongside the key, compare on replay, return the original link on a match and 409 on a mismatch.\n\nTwo further requirements, raised by the reviewer rather than by you, which you must also satisfy:\n\n(1) IDEMPOTENCY KEY EXPIRY. Keys must not be retained indefinitely - an unbounded idempotency table grows forever and is a latent operational problem. Keys expire 24 hours after first use (the prevailing convention, Stripe included). A key replayed after expiry is treated as a fresh request, not a conflict. Make the window a configuration key under app.shortener rather than a literal, and state the retention and cleanup implications explicitly in your Migration Notes - including whether expired rows are purged and by what mechanism, since nothing in this system currently runs scheduled work.\n\n(2) The expiry window applies to the idempotency key only. It is unrelated to short-link expiry, which is a separate capability in a later run - do not conflate the two or build link expiry here.",
+    "causedByEventId" : null
+  }, {
+    "id" : 32,
+    "timestamp" : "2027-01-01T16:01:19.556280Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Every question answered; re-running this stage with the answers in context (clarification round 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 33,
+    "timestamp" : "2027-01-01T16:01:19.567578Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 34,
+    "timestamp" : "2027-01-01T16:03:03.402658Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)?",
+    "causedByEventId" : null
+  }, {
+    "id" : 35,
+    "timestamp" : "2027-01-01T16:14:25.378212Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)? -> Alias spec, settled:\n\nCHARACTER SET: [A-Za-z0-9_-] only - ASCII letters, digits, hyphen, underscore. These are URL-safe unencoded, so a short link never needs percent-encoding. Reject anything else with 400.\n\nLENGTH: 3 to 32 characters inclusive. The upper bound is not arbitrary: ShortLink.code is already @Column(length = 32) from the previous run. Do not exceed it, and do not widen the column - 32 is ample for an alias.\n\nCASE: case-sensitive, matching the existing base62 generated codes. /MyLink and /mylink are different links. Say so in the documentation, because it will surprise some callers.\n\nRESERVED ALIASES: the redirect handler is GET /{code} mapped at the application root, so an alias that collides with a real route is accepted at creation and then never resolvable - Spring prefers the more specific mapping. Reject these as reserved, with 409 (the alias is unavailable, which is the same condition as taken, not a malformed request): api, h2-console, actuator, error, favicon.ico. Put the list in configuration under app.shortener rather than hardcoding it, since the set grows whenever a route is added.\n\nVALIDATION PLACEMENT: express the character set and length as Jakarta Validation annotations on the request record so a malformed alias is a 400 from the existing handler and never reaches the service. Reserved-alias and already-taken checks are service concerns and produce 409.",
+    "causedByEventId" : null
+  }, {
+    "id" : 36,
+    "timestamp" : "2027-01-01T16:14:25.384872Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Every question answered; re-running this stage with the answers in context (clarification round 2)",
+    "causedByEventId" : null
+  }, {
+    "id" : 37,
+    "timestamp" : "2027-01-01T16:14:25.402455Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 38,
+    "timestamp" : "2027-01-01T16:16:02.422957Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 39,
+    "timestamp" : "2027-01-01T16:16:02.431224Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 40,
+    "timestamp" : "2027-01-01T16:18:50.938073Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 41,
+    "timestamp" : "2027-01-01T16:34:27.068728Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_REJECTED",
+    "message" : "Rejected by shyamramath: Drop the scheduled purge. Everything else in this design is approved - keep the IdempotencyKey entity, the SHA-256 fingerprint, 409 on mismatch, the alias spec, the reserved-alias config, and idempotencyKeyTtlHours as a configuration key.\n\nRemove: IdempotencyKeyCleanupTask, the @Scheduled method, and the @EnableScheduling addition to UrlShortenerApplication. Do not add the repository delete query that only the task would have used.\n\nReasoning, which you identified yourself: expiry correctness comes from the isExpired check at lookup, not from purge timing - the task only bounds table growth. The datasource is jdbc:h2:mem, wiped on every restart, so growth is already bounded by process lifetime. That makes a scheduler, the first scheduled work in the system, plus its tests, real complexity for a problem this deployment does not have.\n\nKeep the TTL semantics exactly as designed: a key replayed after idempotencyKeyTtlHours is treated as a fresh request, not a conflict.\n\nIn Migration Notes, state plainly that expired idempotency rows accumulate until restart, that this is acceptable only because persistence is in-memory, and that a purge mechanism becomes necessary the moment this points at a durable datastore. Someone switching the datasource needs to find that written down.",
+    "causedByEventId" : null
+  }, {
+    "id" : 42,
+    "timestamp" : "2027-01-01T16:34:27.077379Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 43,
+    "timestamp" : "2027-01-01T16:34:27.078539Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 44,
+    "timestamp" : "2027-01-01T16:34:27.079213Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 45,
+    "timestamp" : "2027-01-01T16:34:27.079793Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 46,
+    "timestamp" : "2027-01-01T16:34:27.080349Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 47,
+    "timestamp" : "2027-01-01T16:34:27.080929Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 48,
+    "timestamp" : "2027-01-01T16:34:27.081601Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 49,
+    "timestamp" : "2027-01-01T16:34:27.082428Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 50,
+    "timestamp" : "2027-01-01T16:34:27.083051Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_ROLLED_BACK",
+    "message" : "Rolled back: human reviewer rejected this output",
+    "causedByEventId" : null
+  }, {
+    "id" : 51,
+    "timestamp" : "2027-01-01T16:34:27.083698Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Re-queued for revision 1 after rollback",
+    "causedByEventId" : null
+  }, {
+    "id" : 52,
+    "timestamp" : "2027-01-01T16:34:27.091170Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 53,
+    "timestamp" : "2027-01-01T16:36:10.431171Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 54,
+    "timestamp" : "2027-01-01T16:37:59.235779Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Approved at revision 1. Scheduler correctly removed with expiry owned by isExpired at lookup, TTL semantics intact, and the Migration Notes state plainly that rows accumulate and that a purge becomes necessary once persistence is durable. The null-separated fingerprint concatenation is a good unprompted catch - it rules out the ambiguity that plain concatenation would allow.",
+    "causedByEventId" : null
+  }, {
+    "id" : 55,
+    "timestamp" : "2027-01-01T16:37:59.245069Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
+    "causedByEventId" : null
+  } ]
+}
