@@ -2,34 +2,34 @@
   "runId" : "run-5f32dafe",
   "scenarioTag" : "brownfield",
   "featureRequest" : "Let a caller supply their own short alias instead of a generated code, rejecting the request if that alias is already taken. Also make link creation safe to retry: an Idempotency-Key header on a repeat request must return the originally created link rather than creating a second one.",
-  "status" : "BLOCKED_ON_CLARIFICATION",
+  "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T16:03:03.420876Z",
+  "capturedAt" : "2027-01-01T16:18:50.951609Z",
   "runCreatedAt" : "2027-01-01T15:54:56.873046Z",
   "runCompletedAt" : null,
   "stages" : [ {
     "stage" : "REQUIREMENTS",
     "phase" : "INCEPTION",
-    "status" : "BLOCKED_ON_CLARIFICATION",
-    "attemptCount" : 2,
+    "status" : "PASSED",
+    "attemptCount" : 3,
     "revision" : 0,
     "clarificationRounds" : 2,
-    "outputHash" : "f882a080626bade75b2cf526ce9c2eb1fdc4ea6818e859daf4dc34eb4acbb9f0",
+    "outputHash" : "c648b8838102d583483fa4f531298ca71f5d4b6b961a9c55f9526fedaaf18df6",
     "inputHashSnapshot" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "startedAt" : "2027-01-01T16:01:19.566573Z",
-    "completedAt" : null,
+    "startedAt" : "2027-01-01T16:14:25.401165Z",
+    "completedAt" : "2027-01-01T16:16:02.419401Z",
     "producedFiles" : [ ]
   }, {
     "stage" : "ARCHITECTURE",
     "phase" : "INCEPTION",
-    "status" : "PENDING",
-    "attemptCount" : 0,
+    "status" : "BLOCKED_ON_APPROVAL",
+    "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
-    "outputHash" : null,
-    "inputHashSnapshot" : null,
-    "startedAt" : null,
+    "outputHash" : "21cdc36b248b2dc0d8f4ab403db95c0f623ea86912e17e860b67f2ea24bd37b2",
+    "inputHashSnapshot" : "52520baeb13cc315a171154bc5d76c341eecea2b3155cafa68f599544bff498e",
+    "startedAt" : "2027-01-01T16:16:02.430688Z",
     "completedAt" : null,
     "producedFiles" : [ ]
   }, {
@@ -95,12 +95,21 @@
     "stageRevision" : 0,
     "question" : "What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)?",
     "whyItMatters" : "This directly determines the validation annotation on the DTO field and therefore which requests are accepted (201) versus rejected (400) — it is observable API behavior, not an internal implementation detail, and must be settled before the validation logic and tests can be written.",
-    "answer" : null,
-    "answeredBy" : null,
+    "answer" : "Alias spec, settled:\n\nCHARACTER SET: [A-Za-z0-9_-] only - ASCII letters, digits, hyphen, underscore. These are URL-safe unencoded, so a short link never needs percent-encoding. Reject anything else with 400.\n\nLENGTH: 3 to 32 characters inclusive. The upper bound is not arbitrary: ShortLink.code is already @Column(length = 32) from the previous run. Do not exceed it, and do not widen the column - 32 is ample for an alias.\n\nCASE: case-sensitive, matching the existing base62 generated codes. /MyLink and /mylink are different links. Say so in the documentation, because it will surprise some callers.\n\nRESERVED ALIASES: the redirect handler is GET /{code} mapped at the application root, so an alias that collides with a real route is accepted at creation and then never resolvable - Spring prefers the more specific mapping. Reject these as reserved, with 409 (the alias is unavailable, which is the same condition as taken, not a malformed request): api, h2-console, actuator, error, favicon.ico. Put the list in configuration under app.shortener rather than hardcoding it, since the set grows whenever a route is added.\n\nVALIDATION PLACEMENT: express the character set and length as Jakarta Validation annotations on the request record so a malformed alias is a 400 from the existing handler and never reaches the service. Reserved-alias and already-taken checks are service concerns and produce 409.",
+    "answeredBy" : "shyamramath",
     "raisedAt" : "2027-01-01T16:03:03.401963Z",
-    "answeredAt" : null
+    "answeredAt" : "2027-01-01T16:14:25.377991Z"
   } ],
-  "approvals" : [ ],
+  "approvals" : [ {
+    "stage" : "ARCHITECTURE",
+    "stageRevision" : 0,
+    "decision" : "PENDING",
+    "approver" : null,
+    "comment" : null,
+    "approvedOutputHash" : "21cdc36b248b2dc0d8f4ab403db95c0f623ea86912e17e860b67f2ea24bd37b2",
+    "requestedAt" : "2027-01-01T16:18:50.935708Z",
+    "decidedAt" : null
+  } ],
   "auditTrail" : [ {
     "id" : 27,
     "timestamp" : "2027-01-01T15:54:56.888319Z",
@@ -156,6 +165,48 @@
     "stage" : "REQUIREMENTS",
     "eventType" : "CLARIFICATION_REQUESTED",
     "message" : "Awaiting answer: What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)?",
+    "causedByEventId" : null
+  }, {
+    "id" : 35,
+    "timestamp" : "2027-01-01T16:14:25.378212Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "What character set and length constraints apply to a caller-supplied alias (e.g., alphanumeric only, allowed punctuation, min/max length)? -> Alias spec, settled:\n\nCHARACTER SET: [A-Za-z0-9_-] only - ASCII letters, digits, hyphen, underscore. These are URL-safe unencoded, so a short link never needs percent-encoding. Reject anything else with 400.\n\nLENGTH: 3 to 32 characters inclusive. The upper bound is not arbitrary: ShortLink.code is already @Column(length = 32) from the previous run. Do not exceed it, and do not widen the column - 32 is ample for an alias.\n\nCASE: case-sensitive, matching the existing base62 generated codes. /MyLink and /mylink are different links. Say so in the documentation, because it will surprise some callers.\n\nRESERVED ALIASES: the redirect handler is GET /{code} mapped at the application root, so an alias that collides with a real route is accepted at creation and then never resolvable - Spring prefers the more specific mapping. Reject these as reserved, with 409 (the alias is unavailable, which is the same condition as taken, not a malformed request): api, h2-console, actuator, error, favicon.ico. Put the list in configuration under app.shortener rather than hardcoding it, since the set grows whenever a route is added.\n\nVALIDATION PLACEMENT: express the character set and length as Jakarta Validation annotations on the request record so a malformed alias is a 400 from the existing handler and never reaches the service. Reserved-alias and already-taken checks are service concerns and produce 409.",
+    "causedByEventId" : null
+  }, {
+    "id" : 36,
+    "timestamp" : "2027-01-01T16:14:25.384872Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Every question answered; re-running this stage with the answers in context (clarification round 2)",
+    "causedByEventId" : null
+  }, {
+    "id" : 37,
+    "timestamp" : "2027-01-01T16:14:25.402455Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 38,
+    "timestamp" : "2027-01-01T16:16:02.422957Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (claude-live(claude-sonnet-5), attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 39,
+    "timestamp" : "2027-01-01T16:16:02.431224Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 40,
+    "timestamp" : "2027-01-01T16:18:50.938073Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Architecture sign-off pending human approval",
     "causedByEventId" : null
   } ]
 }
