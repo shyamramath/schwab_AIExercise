@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Status | **BLOCKED_ON_APPROVAL** |
-| Phase reached | Inception |
+| Phase reached | Construction |
 | Scenario | `brownfield` |
 | Started | 2027-01-01T22:36:32.641937Z |
 | Agents backed by | Agents are backed by: claude-live(claude-sonnet-5) |
@@ -16,8 +16,8 @@
 
 | Phase | Intent | Stages | Outcome |
 | --- | --- | --- | --- |
-| **Inception** | Intent is clarified and a design is agreed | 2 | BLOCKED_ON_APPROVAL |
-| **Construction** | The change is implemented, tested, and documented | 0 | not reached |
+| **Inception** | Intent is clarified and a design is agreed | 2 | complete |
+| **Construction** | The change is implemented, tested, and documented | 1 | BLOCKED_ON_APPROVAL |
 | **Validation** | The accumulated evidence is judged fit to release | 0 | not reached |
 
 ## Inception
@@ -31,11 +31,24 @@
 - Took: 1m 3s
 - Output hash: `e10ada9c74cbe417…`
 
-### ARCHITECTURE — BLOCKED_ON_APPROVAL (revision 1)
+### ARCHITECTURE — PASSED (revision 1)
 
 - Agent attempts: 2 (retried)
+- Took: 16m 45s
 - Output hash: `7d541fedb1333912…`
+- Sign-off: **GRANTED** by shyamramath
+
+## Construction
+
+*The change is implemented, tested, and documented*
+
+### IMPLEMENTATION — BLOCKED_ON_APPROVAL (revision 1)
+
+- Agent attempts: 1
+- Output hash: `a59d40be8a7209e6…`
+- Verification: passed — the proposed change compiles and its tests pass
 - Sign-off: **PENDING** by null
+- Produced 11 file(s)
 
 ## What a human decided
 
@@ -70,7 +83,26 @@ One consequence to get right: because no record is written on failure, a caller 
 | Stage | Revision | Decision | Approver | On content | Comment |
 | --- | --- | --- | --- | --- | --- |
 | ARCHITECTURE | 0 | **REJECTED** | shyamramath | `58c61b1ccd7f…` | One change. Everything else is approved - the success-only rule, 201 on replay, the fingerprint, 409 handling, the alias spec and reserved list, and no scheduled purge.  Replace response_status and response_body on IdempotencyKey with short_link_id, a reference to the link the original request created. On a replay, load that link and render the response from it exactly as the creation path does.  Why: your own Risks section identifies the problem - the serialized body duplicates data already in short_link and couples the stored bytes to today DTO shape - then proposes to live with it because the 24h TTL bounds the blast radius. It does not need bounding, it needs removing. The response is a pure function of the link row plus app.shortener.base-url, so re-rendering reproduces it exactly, with no duplication and nothing to deserialize.  There is a second reason the blob is wrong. As designed, the record holds no reference to the link it created, so answering which link a given key produced means parsing JSON out of a text column. In a system whose point is an auditable record, a row that cannot be joined to what it caused is a modelling gap, not a storage optimisation.  Keep replay rendering in one place: have the creation path and the replay path call the same mapper, so the two can never drift.  Note the idempotent replay must still return 201 with an identical body - loading and re-rendering is an implementation detail, not a contract change. |
-| ARCHITECTURE | 1 | **PENDING** | null | `7d541fedb133…` |  |
+| ARCHITECTURE | 1 | **GRANTED** | shyamramath | `7d541fedb133…` | Approved at revision 1. IdempotencyKey now stores keyValue, fingerprint, shortLinkId and createdAt only - no duplicated response, nothing to deserialize, and the row joins to what it caused. Creation and replay share toResponse so they cannot drift. Good catch on renewing an expired row in place rather than leaving it to collide with the unique constraint; I had not specified that. |
+| IMPLEMENTATION | 1 | **PENDING** | null | `a59d40be8a72…` |  |
+
+## Files produced
+
+**IMPLEMENTATION** — 11 file(s):
+
+- `urlshortener/src/main/java/com/schwab/urlshortener/config/ShortenerProperties.java`
+- `urlshortener/src/main/java/com/schwab/urlshortener/dto/CreateShortLinkRequest.java`
+- `urlshortener/src/main/java/com/schwab/urlshortener/model/IdempotencyKey.java`
+- `urlshortener/src/main/java/com/schwab/urlshortener/repository/IdempotencyKeyRepository.java`
+- `urlshortener/src/main/java/com/schwab/urlshortener/service/IdempotencyService.java`
+- `urlshortener/src/main/java/com/schwab/urlshortener/service/ShortLinkService.java`
+- `urlshortener/src/main/java/com/schwab/urlshortener/controller/ShortLinkController.java`
+- `urlshortener/src/main/java/com/schwab/urlshortener/exception/AliasAlreadyExistsException.java`
+- `urlshortener/src/main/java/com/schwab/urlshortener/exception/ReservedAliasException.java`
+- `urlshortener/src/main/java/com/schwab/urlshortener/exception/IdempotencyKeyConflictException.java`
+- `urlshortener/src/main/java/com/schwab/urlshortener/exception/GlobalExceptionHandler.java`
+
+These were written to the repository only if `POST /api/runs/run-eef8cfdd/apply` was called; a completed run never applies itself.
 
 ## Timeline
 
@@ -105,4 +137,9 @@ Every state transition, in order. This is the audit trail, not a summary of it.
 | 25 | `STAGE_REPLANNED` | RELEASE_READINESS | Re-queued for revision 1 after rollback |
 | 26 | `STAGE_STARTED` | ARCHITECTURE | Entry gate passed; dispatching PromptedAgent (revision 1) |
 | 27 | `APPROVAL_REQUESTED` | ARCHITECTURE | Human approval requested: Architecture sign-off pending human approval |
+| 28 | `APPROVAL_GRANTED` | ARCHITECTURE | Approved by shyamramath: Approved at revision 1. IdempotencyKey now stores keyValue, fingerprint, shortLinkId and createdAt only - no duplicated response, no… |
+| 29 | `STAGE_COMPLETED` | ARCHITECTURE | Stage passed: approved by human reviewer |
+| 30 | `STAGE_STARTED` | IMPLEMENTATION | Entry gate passed; dispatching PromptedAgent (revision 1) |
+| 31 | `BUILD_VERIFIED` | IMPLEMENTATION | the proposed change compiles and its tests pass |
+| 32 | `APPROVAL_REQUESTED` | IMPLEMENTATION | Human approval requested: Code change pending human approval before merge |
 
