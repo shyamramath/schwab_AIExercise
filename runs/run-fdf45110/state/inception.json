@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T21:34:50.337504Z",
+  "capturedAt" : "2027-01-01T21:34:50.485359Z",
   "runCreatedAt" : "2027-01-01T21:33:53.392478Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -23,14 +23,14 @@
   }, {
     "stage" : "ARCHITECTURE",
     "phase" : "INCEPTION",
-    "status" : "BLOCKED_ON_APPROVAL",
+    "status" : "PASSED",
     "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
     "outputHash" : "1e8b61f241bd059583fe0e9efa173bbe38efc7bea238a17dec46c0f64b714e09",
     "inputHashSnapshot" : "b01f1cce670839b59607cddb01d684039de91bc55e4e51dc2d38681bae7906d0",
     "startedAt" : "2027-01-01T21:34:50.317492Z",
-    "completedAt" : null,
+    "completedAt" : "2027-01-01T21:34:50.476324Z",
     "producedFiles" : [ ]
   }, {
     "stage" : "IMPLEMENTATION",
@@ -112,12 +112,12 @@
   "approvals" : [ {
     "stage" : "ARCHITECTURE",
     "stageRevision" : 0,
-    "decision" : "PENDING",
-    "approver" : null,
-    "comment" : null,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Design reflects the answers given: TTL from creation, 410 on expiry, rows retained.",
     "approvedOutputHash" : "1e8b61f241bd059583fe0e9efa173bbe38efc7bea238a17dec46c0f64b714e09",
     "requestedAt" : "2027-01-01T21:34:50.328998Z",
-    "decidedAt" : null
+    "decidedAt" : "2027-01-01T21:34:50.451206Z"
   } ],
   "auditTrail" : [ {
     "id" : 113,
@@ -216,6 +216,20 @@
     "stage" : "ARCHITECTURE",
     "eventType" : "APPROVAL_REQUESTED",
     "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 127,
+    "timestamp" : "2027-01-01T21:34:50.451744Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Design reflects the answers given: TTL from creation, 410 on expiry, rows retained.",
+    "causedByEventId" : null
+  }, {
+    "id" : 128,
+    "timestamp" : "2027-01-01T21:34:50.479648Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
     "causedByEventId" : null
   } ]
 }

@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | **BLOCKED_ON_CLARIFICATION** |
+| Status | **BLOCKED_ON_APPROVAL** |
 | Phase reached | Inception |
 | Scenario | `ambiguous` |
 | Started | 2027-01-01T21:33:53.392478Z |
@@ -16,7 +16,7 @@
 
 | Phase | Intent | Stages | Outcome |
 | --- | --- | --- | --- |
-| **Inception** | Intent is clarified and a design is agreed | 1 | BLOCKED_ON_CLARIFICATION |
+| **Inception** | Intent is clarified and a design is agreed | 2 | BLOCKED_ON_APPROVAL |
 | **Construction** | The change is implemented, tested, and documented | 0 | not reached |
 | **Validation** | The accumulated evidence is judged fit to release | 0 | not reached |
 
@@ -24,11 +24,18 @@
 
 *Intent is clarified and a design is agreed*
 
-### REQUIREMENTS — BLOCKED_ON_CLARIFICATION
+### REQUIREMENTS — PASSED
+
+- Agent attempts: 2 (retried)
+- Stopped to ask a human: 1 time(s)
+- Took: 0s
+- Output hash: `822260cee7c0885a…`
+
+### ARCHITECTURE — BLOCKED_ON_APPROVAL
 
 - Agent attempts: 1
-- Stopped to ask a human: 1 time(s)
-- Output hash: `aa1e5d041b6574df…`
+- Output hash: `1e8b61f241bd0595…`
+- Sign-off: **PENDING** by null
 
 ## What a human decided
 
@@ -50,7 +57,13 @@
 
 *Why it mattered:* Purging needs a scheduled job and loses history; retaining needs every read path to filter
 
-*Unanswered.*
+**shyamramath answered:** Retained. Click analytics for an expired link must still resolve; every read path filters on expiry instead.
+
+### Sign-offs
+
+| Stage | Revision | Decision | Approver | On content | Comment |
+| --- | --- | --- | --- | --- | --- |
+| ARCHITECTURE | 0 | **PENDING** | null | `1e8b61f241bd…` |  |
 
 ## Timeline
 
@@ -66,4 +79,10 @@ Every state transition, in order. This is the audit trail, not a summary of it.
 | 6 | `CLARIFICATION_REQUESTED` | REQUIREMENTS | Awaiting answer: Are expired links purged, or retained so their click analytics still resolve? |
 | 7 | `CLARIFICATION_ANSWERED` | REQUIREMENTS | Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation? -> TTL measured from creation, with a configurable default. An abs… |
 | 8 | `CLARIFICATION_ANSWERED` | REQUIREMENTS | What should a request for an expired link return - 404, or 410 Gone? -> 410 Gone. The link existed and no longer does - 404 would be indistinguishable from a… |
+| 9 | `CLARIFICATION_ANSWERED` | REQUIREMENTS | Are expired links purged, or retained so their click analytics still resolve? -> Retained. Click analytics for an expired link must still resolve; every read… |
+| 10 | `STAGE_REPLANNED` | REQUIREMENTS | Every question answered; re-running this stage with the answers in context (clarification round 1) |
+| 11 | `STAGE_STARTED` | REQUIREMENTS | Entry gate passed; dispatching PromptedAgent (revision 0) |
+| 12 | `STAGE_COMPLETED` | REQUIREMENTS | Stage passed: exit gate passed (template-deterministic, attempt 1) |
+| 13 | `STAGE_STARTED` | ARCHITECTURE | Entry gate passed; dispatching PromptedAgent (revision 0) |
+| 14 | `APPROVAL_REQUESTED` | ARCHITECTURE | Human approval requested: Architecture sign-off pending human approval |
 
