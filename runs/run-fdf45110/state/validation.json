@@ -1,0 +1,328 @@
+{
+  "runId" : "run-fdf45110",
+  "scenarioTag" : "ambiguous",
+  "featureRequest" : "Links should expire, somehow. Make it work sensibly.",
+  "status" : "BLOCKED_ON_APPROVAL",
+  "phase" : "VALIDATION",
+  "phaseIntent" : "The accumulated evidence is judged fit to release",
+  "capturedAt" : "2027-01-01T21:34:56.830455Z",
+  "runCreatedAt" : "2027-01-01T21:33:53.392478Z",
+  "runCompletedAt" : null,
+  "stages" : [ {
+    "stage" : "REQUIREMENTS",
+    "phase" : "INCEPTION",
+    "status" : "PASSED",
+    "attemptCount" : 2,
+    "revision" : 0,
+    "clarificationRounds" : 1,
+    "outputHash" : "822260cee7c0885ab2d9b2e7ce3c5d18d5a99764991cc79c2b0c49b6a99d473d",
+    "inputHashSnapshot" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "startedAt" : "2027-01-01T21:34:50.301823Z",
+    "completedAt" : "2027-01-01T21:34:50.306746Z",
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "ARCHITECTURE",
+    "phase" : "INCEPTION",
+    "status" : "PASSED",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : "1e8b61f241bd059583fe0e9efa173bbe38efc7bea238a17dec46c0f64b714e09",
+    "inputHashSnapshot" : "b01f1cce670839b59607cddb01d684039de91bc55e4e51dc2d38681bae7906d0",
+    "startedAt" : "2027-01-01T21:34:50.317492Z",
+    "completedAt" : "2027-01-01T21:34:50.476324Z",
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PASSED",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : "6b262642af6bc75048578e3a5594ce256964a808a5e42e599eb786c5a38415b7",
+    "inputHashSnapshot" : "66b98abfdf1dcef1457582cb0c1ba4cb8ccaa68147708f6ce9cf48a2c4aea373",
+    "startedAt" : "2027-01-01T21:34:50.553584Z",
+    "completedAt" : "2027-01-01T21:34:52.688849Z",
+    "producedFiles" : [ "urlshortener/src/main/java/com/schwab/urlshortener/dto/LinkStatusResponse.java" ]
+  }, {
+    "stage" : "TEST",
+    "phase" : "CONSTRUCTION",
+    "status" : "PASSED",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : "0f6cf07d17cf97cb849452203dc3f8e53aced03a5a2bc45a7ca7a951dd83833d",
+    "inputHashSnapshot" : "8e9f2b20aeda2eb5e88b5e37cd72ea1c91bd610a0ec19091f7d25dd89cff36f7",
+    "startedAt" : "2027-01-01T21:34:52.705076Z",
+    "completedAt" : "2027-01-01T21:34:56.764748Z",
+    "producedFiles" : [ "urlshortener/src/test/java/com/schwab/urlshortener/dto/LinkStatusResponseTest.java" ]
+  }, {
+    "stage" : "DOCUMENTATION",
+    "phase" : "CONSTRUCTION",
+    "status" : "PASSED",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : "44ae17742ac984c6b345201547fc6a54f7dc488848077e2833e6d405006451e2",
+    "inputHashSnapshot" : "8e9f2b20aeda2eb5e88b5e37cd72ea1c91bd610a0ec19091f7d25dd89cff36f7",
+    "startedAt" : "2027-01-01T21:34:52.706872Z",
+    "completedAt" : "2027-01-01T21:34:56.767051Z",
+    "producedFiles" : [ ]
+  }, {
+    "stage" : "RELEASE_READINESS",
+    "phase" : "VALIDATION",
+    "status" : "PASSED",
+    "attemptCount" : 1,
+    "revision" : 0,
+    "clarificationRounds" : 0,
+    "outputHash" : "d417d2457fffb4c3f23fcb5c825851e9ca3398411d1d956639b7ae600c6cc4fe",
+    "inputHashSnapshot" : "7893393661cb0d18eaa179b7d6893daea85b1cb3cad3a485f8ca0b52f2a9a4b9",
+    "startedAt" : "2027-01-01T21:34:56.824658Z",
+    "completedAt" : "2027-01-01T21:34:56.827246Z",
+    "producedFiles" : [ ]
+  } ],
+  "clarifications" : [ {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation?",
+    "whyItMatters" : "An absolute timestamp is a column set at creation; a TTL is a policy applied at read time,",
+    "answer" : "TTL measured from creation, with a configurable default. An absolute timestamp pushes clock-skew handling onto every caller.",
+    "answeredBy" : "shyamramath",
+    "raisedAt" : "2027-01-01T21:33:53.436170Z",
+    "answeredAt" : "2027-01-01T21:34:50.148747Z"
+  }, {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "What should a request for an expired link return - 404, or 410 Gone?",
+    "whyItMatters" : "Determines whether this reuses the existing not-found exception or needs a new exception and",
+    "answer" : "410 Gone. The link existed and no longer does - 404 would be indistinguishable from a code that was never issued.",
+    "answeredBy" : "shyamramath",
+    "raisedAt" : "2027-01-01T21:33:53.436809Z",
+    "answeredAt" : "2027-01-01T21:34:50.223222Z"
+  }, {
+    "askedBy" : "REQUIREMENTS",
+    "stageRevision" : 0,
+    "question" : "Are expired links purged, or retained so their click analytics still resolve?",
+    "whyItMatters" : "Purging needs a scheduled job and loses history; retaining needs every read path to filter",
+    "answer" : "Retained. Click analytics for an expired link must still resolve; every read path filters on expiry instead.",
+    "answeredBy" : "shyamramath",
+    "raisedAt" : "2027-01-01T21:33:53.437077Z",
+    "answeredAt" : "2027-01-01T21:34:50.287308Z"
+  } ],
+  "approvals" : [ {
+    "stage" : "ARCHITECTURE",
+    "stageRevision" : 0,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Design reflects the answers given: TTL from creation, 410 on expiry, rows retained.",
+    "approvedOutputHash" : "1e8b61f241bd059583fe0e9efa173bbe38efc7bea238a17dec46c0f64b714e09",
+    "requestedAt" : "2027-01-01T21:34:50.328998Z",
+    "decidedAt" : "2027-01-01T21:34:50.451206Z"
+  }, {
+    "stage" : "IMPLEMENTATION",
+    "stageRevision" : 0,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Approved.",
+    "approvedOutputHash" : "6b262642af6bc75048578e3a5594ce256964a808a5e42e599eb786c5a38415b7",
+    "requestedAt" : "2027-01-01T21:34:52.609268Z",
+    "decidedAt" : "2027-01-01T21:34:52.679282Z"
+  } ],
+  "auditTrail" : [ {
+    "id" : 113,
+    "timestamp" : "2027-01-01T21:33:53.414066Z",
+    "stage" : null,
+    "eventType" : "RUN_STARTED",
+    "message" : "Run started for scenario 'ambiguous'",
+    "causedByEventId" : null
+  }, {
+    "id" : 114,
+    "timestamp" : "2027-01-01T21:33:53.414848Z",
+    "stage" : null,
+    "eventType" : "LLM_MODE_SELECTED",
+    "message" : "Agents are backed by: template-deterministic",
+    "causedByEventId" : null
+  }, {
+    "id" : 115,
+    "timestamp" : "2027-01-01T21:33:53.428515Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 116,
+    "timestamp" : "2027-01-01T21:33:53.437376Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation?",
+    "causedByEventId" : null
+  }, {
+    "id" : 117,
+    "timestamp" : "2027-01-01T21:33:53.437674Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: What should a request for an expired link return - 404, or 410 Gone?",
+    "causedByEventId" : null
+  }, {
+    "id" : 118,
+    "timestamp" : "2027-01-01T21:33:53.437906Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_REQUESTED",
+    "message" : "Awaiting answer: Are expired links purged, or retained so their click analytics still resolve?",
+    "causedByEventId" : null
+  }, {
+    "id" : 119,
+    "timestamp" : "2027-01-01T21:34:50.149087Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "Should expiry be an absolute timestamp supplied per link, or a TTL measured from creation? -> TTL measured from creation, with a configurable default. An absolute timestamp pushes clock-skew handling onto every caller.",
+    "causedByEventId" : null
+  }, {
+    "id" : 120,
+    "timestamp" : "2027-01-01T21:34:50.223291Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "What should a request for an expired link return - 404, or 410 Gone? -> 410 Gone. The link existed and no longer does - 404 would be indistinguishable from a code that was never issued.",
+    "causedByEventId" : null
+  }, {
+    "id" : 121,
+    "timestamp" : "2027-01-01T21:34:50.287379Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "CLARIFICATION_ANSWERED",
+    "message" : "Are expired links purged, or retained so their click analytics still resolve? -> Retained. Click analytics for an expired link must still resolve; every read path filters on expiry instead.",
+    "causedByEventId" : null
+  }, {
+    "id" : 122,
+    "timestamp" : "2027-01-01T21:34:50.290991Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_REPLANNED",
+    "message" : "Every question answered; re-running this stage with the answers in context (clarification round 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 123,
+    "timestamp" : "2027-01-01T21:34:50.302802Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 124,
+    "timestamp" : "2027-01-01T21:34:50.309413Z",
+    "stage" : "REQUIREMENTS",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (template-deterministic, attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 125,
+    "timestamp" : "2027-01-01T21:34:50.318190Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 126,
+    "timestamp" : "2027-01-01T21:34:50.329643Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 127,
+    "timestamp" : "2027-01-01T21:34:50.451744Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Design reflects the answers given: TTL from creation, 410 on expiry, rows retained.",
+    "causedByEventId" : null
+  }, {
+    "id" : 128,
+    "timestamp" : "2027-01-01T21:34:50.479648Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
+    "causedByEventId" : null
+  }, {
+    "id" : 129,
+    "timestamp" : "2027-01-01T21:34:50.554704Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 130,
+    "timestamp" : "2027-01-01T21:34:52.606268Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "BUILD_VERIFIED",
+    "message" : "the proposed change compiles and its tests pass",
+    "causedByEventId" : null
+  }, {
+    "id" : 131,
+    "timestamp" : "2027-01-01T21:34:52.609488Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "APPROVAL_REQUESTED",
+    "message" : "Human approval requested: Code change pending human approval before merge",
+    "causedByEventId" : null
+  }, {
+    "id" : 132,
+    "timestamp" : "2027-01-01T21:34:52.679381Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Approved.",
+    "causedByEventId" : null
+  }, {
+    "id" : 133,
+    "timestamp" : "2027-01-01T21:34:52.690285Z",
+    "stage" : "IMPLEMENTATION",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
+    "causedByEventId" : null
+  }, {
+    "id" : 134,
+    "timestamp" : "2027-01-01T21:34:52.705916Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 135,
+    "timestamp" : "2027-01-01T21:34:52.707318Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 136,
+    "timestamp" : "2027-01-01T21:34:56.763096Z",
+    "stage" : "TEST",
+    "eventType" : "BUILD_VERIFIED",
+    "message" : "the proposed change compiles and its tests pass",
+    "causedByEventId" : null
+  }, {
+    "id" : 137,
+    "timestamp" : "2027-01-01T21:34:56.765839Z",
+    "stage" : "TEST",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (template-deterministic, attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 138,
+    "timestamp" : "2027-01-01T21:34:56.767800Z",
+    "stage" : "DOCUMENTATION",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (template-deterministic, attempt 1)",
+    "causedByEventId" : null
+  }, {
+    "id" : 139,
+    "timestamp" : "2027-01-01T21:34:56.825188Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_STARTED",
+    "message" : "Entry gate passed; dispatching PromptedAgent (revision 0)",
+    "causedByEventId" : null
+  }, {
+    "id" : 140,
+    "timestamp" : "2027-01-01T21:34:56.827922Z",
+    "stage" : "RELEASE_READINESS",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: exit gate passed (template-deterministic, attempt 1)",
+    "causedByEventId" : null
+  } ]
+}
