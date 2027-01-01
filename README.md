@@ -103,6 +103,8 @@ proposed code change, tests, docs, and the release decision.
 | `GET` | `/api/runs/{runId}/stages/{stage}` | One stage's status and full output |
 | `POST` | `/api/runs/{runId}/approvals` | Record a human decision (`stage`, `approved`, `approver`, `comment`) |
 | `POST` | `/api/runs/{runId}/advance` | Re-tick a run; no-op once settled |
+| `GET` | `/api/runs/{runId}/report` | A readable account of the run, phase by phase (also written to `runs/<runId>/report.md`) |
+| `GET` | `/api/runs/{runId}/checkpoint` | The committed state snapshot |
 | `GET` | `/api/runs/{runId}/audit` | Append-only decision lineage |
 | `GET` | `/api/runs/{runId}/metrics` | Per-run metrics |
 | `GET` | `/api/runs/metrics/summary` | Pipeline-wide rollup |
