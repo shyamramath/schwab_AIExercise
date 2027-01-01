@@ -5,7 +5,7 @@
   "status" : "BLOCKED_ON_APPROVAL",
   "phase" : "INCEPTION",
   "phaseIntent" : "Intent is clarified and a design is agreed",
-  "capturedAt" : "2027-01-01T18:03:45.465048Z",
+  "capturedAt" : "2027-01-01T18:09:37.173309Z",
   "runCreatedAt" : "2027-01-01T18:01:15.859138Z",
   "runCompletedAt" : null,
   "stages" : [ {
@@ -23,14 +23,14 @@
   }, {
     "stage" : "ARCHITECTURE",
     "phase" : "INCEPTION",
-    "status" : "BLOCKED_ON_APPROVAL",
+    "status" : "PASSED",
     "attemptCount" : 1,
     "revision" : 0,
     "clarificationRounds" : 0,
     "outputHash" : "02f4728a839b66373dcabc8e7286e4104b5fc17c777f3178534c37e5ca447b18",
     "inputHashSnapshot" : "f8a42f054ae9ece8e778056ea7f7c093cd1423c8eb91216331f377923150fbf3",
     "startedAt" : "2027-01-01T18:02:23.989027Z",
-    "completedAt" : null,
+    "completedAt" : "2027-01-01T18:09:37.168259Z",
     "producedFiles" : [ ]
   }, {
     "stage" : "IMPLEMENTATION",
@@ -85,12 +85,12 @@
   "approvals" : [ {
     "stage" : "ARCHITECTURE",
     "stageRevision" : 0,
-    "decision" : "PENDING",
-    "approver" : null,
-    "comment" : null,
+    "decision" : "GRANTED",
+    "approver" : "shyamramath",
+    "comment" : "Approved - matches the design signed off on the previous attempt, with expiry owned by a timestamp check at lookup and no scheduled purge. Extracting IdempotencyService rather than growing ShortLinkService is an improvement on the earlier revision.",
     "approvedOutputHash" : "02f4728a839b66373dcabc8e7286e4104b5fc17c777f3178534c37e5ca447b18",
     "requestedAt" : "2027-01-01T18:03:45.440092Z",
-    "decidedAt" : null
+    "decidedAt" : "2027-01-01T18:09:37.159004Z"
   } ],
   "auditTrail" : [ {
     "id" : 77,
@@ -133,6 +133,20 @@
     "stage" : "ARCHITECTURE",
     "eventType" : "APPROVAL_REQUESTED",
     "message" : "Human approval requested: Architecture sign-off pending human approval",
+    "causedByEventId" : null
+  }, {
+    "id" : 83,
+    "timestamp" : "2027-01-01T18:09:37.159389Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "APPROVAL_GRANTED",
+    "message" : "Approved by shyamramath: Approved - matches the design signed off on the previous attempt, with expiry owned by a timestamp check at lookup and no scheduled purge. Extracting IdempotencyService rather than growing ShortLinkService is an improvement on the earlier revision.",
+    "causedByEventId" : null
+  }, {
+    "id" : 84,
+    "timestamp" : "2027-01-01T18:09:37.169939Z",
+    "stage" : "ARCHITECTURE",
+    "eventType" : "STAGE_COMPLETED",
+    "message" : "Stage passed: approved by human reviewer",
     "causedByEventId" : null
   } ]
 }
